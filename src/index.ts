@@ -1,8 +1,9 @@
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { commands } from './commands.js';
 import { config } from './config.js';
+import { registerWelcome } from './modules/welcome.js';
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
 client.once(Events.ClientReady, async (ready) => {
   const guild = await ready.guilds.fetch(config.guildId);
@@ -27,6 +28,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
+registerWelcome(client);
 client.on(Events.Error, console.error);
 
 await client.login(config.token);
