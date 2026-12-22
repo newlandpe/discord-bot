@@ -9,4 +9,5 @@ export const config = {
   guildId: required('GUILD_ID'),
   welcomeChannelId: required('WELCOME_CHANNEL_ID'),
   modLogChannelId: process.env.MOD_LOG_CHANNEL_ID || null,
+  ticketSupportRoleId: process.env.TICKET_SUPPORT_ROLE_ID || null,
 };
