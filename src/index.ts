@@ -1,6 +1,7 @@
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { commands } from './commands.js';
 import { config } from './config.js';
+import { registerTickets } from './modules/tickets/index.js';
 import { registerWelcome } from './modules/welcome.js';
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
@@ -29,6 +30,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 registerWelcome(client);
+registerTickets(client);
 client.on(Events.Error, console.error);
 
 await client.login(config.token);
