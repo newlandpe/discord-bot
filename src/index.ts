@@ -8,9 +8,13 @@ import { text } from './i18n/render.js';
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
-client.once(Events.ClientReady, async (ready) => {
-  const guild = await ready.guilds.fetch(config.guildId);
+async function syncGuildCommands(): Promise<void> {
+  const guild = await client.guilds.fetch(config.guildId);
   await guild.commands.set(commands.map((command) => command.data.toJSON()));
+}
+
+client.once(Events.ClientReady, async (ready) => {
+  await syncGuildCommands();
   console.log(`Logged in as ${ready.user.tag}`);
 });
 
@@ -33,7 +37,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
 registerWelcome(client);
 registerTickets(client);
-registerSettings(client);
+registerSettings(client, syncGuildCommands);
 client.on(Events.Error, console.error);
 
 await client.login(config.token);

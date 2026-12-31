@@ -5,7 +5,8 @@ import { localizedDescription, text } from '../../i18n/render.js';
 import { logAction } from './log.js';
 
 export const clear: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('clear')
     .setDescription(localizedDescription(config.guildId, 'moderation.clear.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.clear.command-description').localizations)
@@ -16,7 +17,8 @@ export const clear: Command = {
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.count').localizations)
       .setRequired(true)
       .setMinValue(1)
-      .setMaxValue(100)),
+      .setMaxValue(100));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const { channel } = interaction;

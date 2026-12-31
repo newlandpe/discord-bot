@@ -6,7 +6,8 @@ import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 
 export const ban: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('ban')
     .setDescription(localizedDescription(config.guildId, 'moderation.ban.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.ban.command-description').localizations)
@@ -19,7 +20,8 @@ export const ban: Command = {
     .addStringOption((o) => o.setName('reason')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.reason').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.reason').localizations)
-      .setMaxLength(400)),
+      .setMaxLength(400));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const user = interaction.options.getUser('user', true);
@@ -37,7 +39,8 @@ export const ban: Command = {
 };
 
 export const unban: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('unban')
     .setDescription(localizedDescription(config.guildId, 'moderation.unban.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.unban.command-description').localizations)
@@ -46,7 +49,8 @@ export const unban: Command = {
     .addUserOption((o) => o.setName('user')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
-      .setRequired(true)),
+      .setRequired(true));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const user = interaction.options.getUser('user', true);

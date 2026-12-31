@@ -3,17 +3,20 @@ import {
   MessageFlags, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import type { Command } from '../../core/command.js';
-import { text } from '../../i18n/render.js';
+import { config } from '../../config.js';
+import { localizedDescription, text } from '../../i18n/render.js';
 
 export const openTicketId = 'ticket:open';
 
 export const ticketPanel: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('ticket-panel')
-    .setDescription('Post a ticket button in this channel.')
-    .setDescriptionLocalizations({ uk: 'Опублікувати кнопку звернення в цьому каналі.' })
+    .setDescription(localizedDescription(config.guildId, 'ticket.panel.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(config.guildId, 'ticket.panel.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const { channel } = interaction;

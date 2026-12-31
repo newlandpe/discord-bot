@@ -11,7 +11,8 @@ mkdirSync('data', { recursive: true });
 const store = new WarningStore('data/bot.sqlite');
 
 export const warn: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('warn')
     .setDescription(localizedDescription(config.guildId, 'moderation.warn.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.warn.command-description').localizations)
@@ -25,7 +26,8 @@ export const warn: Command = {
       .setDescription(localizedDescription(config.guildId, 'moderation.option.reason').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.reason').localizations)
       .setRequired(true)
-      .setMaxLength(300)),
+      .setMaxLength(300));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const target = interaction.options.getMember('user');
@@ -41,7 +43,8 @@ export const warn: Command = {
 };
 
 export const warnings: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('warnings')
     .setDescription(localizedDescription(config.guildId, 'moderation.warnings.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.warnings.command-description').localizations)
@@ -50,7 +53,8 @@ export const warnings: Command = {
     .addUserOption((o) => o.setName('user')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
-      .setRequired(true)),
+      .setRequired(true));
+  },
   async execute(interaction) {
     const user = interaction.options.getUser('user', true);
     const lines = store
@@ -65,7 +69,8 @@ export const warnings: Command = {
 };
 
 export const unwarn: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('unwarn')
     .setDescription(localizedDescription(config.guildId, 'moderation.unwarn.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.unwarn.command-description').localizations)
@@ -74,7 +79,8 @@ export const unwarn: Command = {
     .addIntegerOption((o) => o.setName('id')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.warning-id').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.warning-id').localizations)
-      .setRequired(true)),
+      .setRequired(true));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const id = interaction.options.getInteger('id', true);

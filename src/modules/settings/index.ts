@@ -20,7 +20,7 @@ import type { Guild, MessageActionRowComponentBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { config } from '../../config.js';
 import { messageCatalogs } from '../../i18n/catalog.js';
-import { renderMessage, text } from '../../i18n/render.js';
+import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
 import type { EmbedTemplate, Locale } from '../../settings/store.js';
 import { getGuildTheme } from '../../settings/theme.js';
@@ -54,12 +54,14 @@ const translationCategories = ['common', 'welcome', 'ticket', 'moderation', 'set
 type TranslationCategory = (typeof translationCategories)[number];
 
 export const settingsCommand: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('settings')
-    .setDescription('Configure this server’s bot settings.')
-    .setDescriptionLocalizations({ uk: 'Налаштувати бота для цього сервера.' })
+    .setDescription(localizedDescription(config.guildId, 'settings.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(config.guildId, 'settings.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+  },
   async execute(interaction) {
     await interaction.reply({
       ...homePanel(interaction.guildId),
@@ -354,7 +356,7 @@ function parseCategory(value: string | undefined): TranslationCategory | undefin
   return translationCategories.find((category) => category === value);
 }
 
-export function registerSettings(client: Client): void {
+export function registerSettings(client: Client, refreshCommands: () => Promise<void>): void {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inCachedGuild() || !('customId' in interaction)) return;
     if (!interaction.customId.startsWith('settings:')) return;
@@ -386,7 +388,9 @@ export function registerSettings(client: Client): void {
         }
         if (interaction.customId === localeId) {
           settingsStore.setLocale(guildId, interaction.values[0] as Locale);
-          await interaction.update(languagePanel(guildId, true));
+          await interaction.deferUpdate();
+          await refreshCommands();
+          await interaction.editReply(languagePanel(guildId, true));
           return;
         }
         if (interaction.customId.startsWith(translationLocalePrefix)) {
@@ -543,7 +547,9 @@ export function registerSettings(client: Client): void {
             content: null,
             ...(current?.embedConfigured ? { embed: current.embed } : {}),
           });
-          await interaction.update(translationEntryPanel(guildId, targetLocale, category, Number(pageValue), key));
+          await interaction.deferUpdate();
+          await refreshCommands();
+          await interaction.editReply(translationEntryPanel(guildId, targetLocale, category, Number(pageValue), key));
           return;
         }
         if (interaction.customId.startsWith(translationEditPrefix)) {
@@ -690,10 +696,9 @@ export function registerSettings(client: Client): void {
           content: interaction.fields.getTextInputValue('content'),
           ...(current?.embedConfigured ? { embed: current.embed } : {}),
         });
-        await interaction.reply({
-          content: text(guildId, 'settings.saved'),
-          flags: MessageFlags.Ephemeral,
-        });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await refreshCommands();
+        await interaction.editReply(text(guildId, 'settings.saved'));
       }
     } catch (error) {
       console.error(error);

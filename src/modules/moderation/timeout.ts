@@ -7,7 +7,8 @@ import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 
 export const timeout: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('timeout')
     .setDescription(localizedDescription(config.guildId, 'moderation.timeout.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.timeout.command-description').localizations)
@@ -24,7 +25,8 @@ export const timeout: Command = {
     .addStringOption((o) => o.setName('reason')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.reason').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.reason').localizations)
-      .setMaxLength(400)),
+      .setMaxLength(400));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const target = interaction.options.getMember('user');
@@ -46,7 +48,8 @@ export const timeout: Command = {
 };
 
 export const untimeout: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('untimeout')
     .setDescription(localizedDescription(config.guildId, 'moderation.untimeout.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.untimeout.command-description').localizations)
@@ -55,7 +58,8 @@ export const untimeout: Command = {
     .addUserOption((o) => o.setName('user')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
-      .setRequired(true)),
+      .setRequired(true));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const target = interaction.options.getMember('user');

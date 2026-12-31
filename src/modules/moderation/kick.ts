@@ -6,7 +6,8 @@ import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 
 export const kick: Command = {
-  data: new SlashCommandBuilder()
+  get data() {
+    return new SlashCommandBuilder()
     .setName('kick')
     .setDescription(localizedDescription(config.guildId, 'moderation.kick.command-description').value)
     .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.kick.command-description').localizations)
@@ -19,7 +20,8 @@ export const kick: Command = {
     .addStringOption((o) => o.setName('reason')
       .setDescription(localizedDescription(config.guildId, 'moderation.option.reason').value)
       .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.reason').localizations)
-      .setMaxLength(400)),
+      .setMaxLength(400));
+  },
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const target = interaction.options.getMember('user');
