@@ -7,11 +7,19 @@ A custom server bot for welcoming new members, moderation, and support tickets. 
 1. Create an application at <https://discord.com/developers/applications>, enable **Server Members Intent** in the Bot section, and copy the token.
 2. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Kick Members, Ban Members, and Moderate Members.
 3. Move the bot's role above the roles of members it needs to moderate.
-4. Copy `.env.example` to `.env` and fill it in. `MOD_LOG_CHANNEL_ID` is optional.
+4. Copy `.env.example` to `.env` and set `DISCORD_TOKEN` and `GUILD_ID`.
+
+## Configuration
+
+Run `/settings` as a member with the Manage Server permission. The private settings panel lets you choose the server language (Ukrainian or English), set the welcome channel, and configure the support role and moderation log channel. Changes are stored in `data/bot.sqlite` and survive restarts.
+
+The welcome message supports custom text and a complete embed: title, description, color, links, images, author, footer, and fields. The same accent color and footer can be applied to embeds across the bot. The message editor lets you customize or restore the built-in text for each supported language; slash command descriptions refresh when translations change.
+
+`WELCOME_CHANNEL_ID`, `MOD_LOG_CHANNEL_ID`, and `TICKET_SUPPORT_ROLE_ID` are optional startup fallbacks. Values explicitly saved through `/settings` take precedence over them. The welcome message supports `{mention}`, `{user}`, `{server}`, and `{member_count}` placeholders.
 
 ## Tickets
 
-1. Set `TICKET_SUPPORT_ROLE_ID` in `.env` to the role that handles tickets.
+1. Choose the support role in `/settings` (or set `TICKET_SUPPORT_ROLE_ID` as a startup fallback).
 2. Give the bot the Create Private Threads, Send Messages in Threads, and Manage Threads permissions. If the support role cannot be mentioned, also grant Mention @everyone, @here, and All Roles.
 3. Run `/ticket-panel` in a text channel visible to all members.
 
@@ -29,6 +37,6 @@ Run the tests with `npm test`.
 
 ## Commands
 
-`/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout`, `/clear`, `/warn`, `/warnings`, `/unwarn`, `/ticket-panel`
+`/settings`, `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout`, `/clear`, `/warn`, `/warnings`, `/unwarn`, `/ticket-panel`
 
-Warnings are stored in `data/bot.sqlite`, so include this file in backups. Warning history from ProBot is not imported.
+Warnings and server settings are stored in `data/bot.sqlite`, so include this file in backups. Warning history from ProBot is not imported.
