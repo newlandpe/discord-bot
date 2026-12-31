@@ -1,11 +1,10 @@
 import { Client, Events } from 'discord.js';
-import { config } from '../config.js';
 import { renderMessage } from '../i18n/render.js';
 import { settingsStore } from '../settings/store.js';
 
 export function registerWelcome(client: Client): void {
   client.on(Events.GuildMemberAdd, async (member) => {
-    if (member.guild.id !== config.guildId || member.user.bot) return;
+    if (member.user.bot) return;
 
     try {
       const options = settingsStore.getMessageOptions(member.guild.id, 'welcome');

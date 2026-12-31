@@ -8,14 +8,26 @@ import { renderMessage } from './i18n/render.js';
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
-async function syncGuildCommands(): Promise<void> {
-  const guild = await client.guilds.fetch(config.guildId);
+async function syncGuildCommands(guildId: string): Promise<void> {
+  const guild = await client.guilds.fetch(guildId);
   await guild.commands.set(commands.map((command) => command.dataFor(guild.id).toJSON()));
 }
 
 client.once(Events.ClientReady, async (ready) => {
-  await syncGuildCommands();
+  for (const guild of ready.guilds.cache.values()) {
+    try {
+      await syncGuildCommands(guild.id);
+    } catch (error) {
+      console.error(`Failed to sync commands for guild ${guild.id}`, error);
+    }
+  }
   console.log(`Logged in as ${ready.user.tag}`);
+});
+
+client.on(Events.GuildCreate, (guild) => {
+  void syncGuildCommands(guild.id).catch((error: unknown) => {
+    console.error(`Failed to sync commands for guild ${guild.id}`, error);
+  });
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {

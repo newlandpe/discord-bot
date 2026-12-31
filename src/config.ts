@@ -6,5 +6,4 @@ function required(name: string): string {
 
 export const config = {
   token: required('DISCORD_TOKEN'),
-  guildId: required('GUILD_ID'),
 };
