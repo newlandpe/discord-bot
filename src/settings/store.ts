@@ -22,6 +22,11 @@ export interface MessageTranslation {
   embedConfigured?: boolean;
 }
 
+export interface MessageTranslationInput {
+  content: string | null;
+  embed?: EmbedTemplate | null;
+}
+
 export interface MessageOptions {
   enabled: boolean;
   channelId: string | null;
@@ -104,7 +109,7 @@ export class SettingsStore {
     return { content: row.content, embed, embedConfigured: row.embed_json !== null };
   }
 
-  setTranslation(guildId: string, key: string, locale: Locale, translation: MessageTranslation): void {
+  setTranslation(guildId: string, key: string, locale: Locale, translation: MessageTranslationInput): void {
     this.db
       .prepare(`INSERT INTO message_translations (guild_id, message_key, locale, content, embed_json)
         VALUES (?, ?, ?, ?, ?)
