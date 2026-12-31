@@ -820,8 +820,16 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         const key = keyParts.join(':');
         const targetLocale = localeValue as Locale;
         const current = settingsStore.getTranslation(guildId, key, targetLocale);
+        const content = interaction.fields.getTextInputValue('content');
+        if (translationTextLimit(key) === 100 && !content.trim()) {
+          await interaction.reply({
+            content: text(guildId, 'settings.translation.empty-command-description'),
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
         settingsStore.setTranslation(guildId, key, targetLocale, {
-          content: interaction.fields.getTextInputValue('content'),
+          content,
           ...(current?.embedConfigured ? { embed: current.embed } : {}),
         });
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
