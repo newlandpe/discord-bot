@@ -35,7 +35,7 @@ export const warn: Command = {
       await interaction.editReply(text(interaction.guildId, 'moderation.warn.unable'));
       return;
     }
-    store.add(target.id, interaction.user.id, reason);
+    store.add(interaction.guildId, target.id, interaction.user.id, reason);
     await logAction(interaction.guild, 'warn', interaction.user, `${target.user}`, reason);
     await interaction.editReply(text(interaction.guildId, 'moderation.warn.success', { user: target.user.tag }));
   },
@@ -57,7 +57,7 @@ export const warnings: Command = {
   async execute(interaction) {
     const user = interaction.options.getUser('user', true);
     const lines = store
-      .list(user.id)
+      .list(interaction.guildId, user.id)
       .map((w) => text(interaction.guildId, 'moderation.warnings.item', {
         id: w.id,
         date: `<t:${Math.floor(w.createdAt / 1000)}:d>`,
@@ -90,7 +90,7 @@ export const unwarn: Command = {
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const id = interaction.options.getInteger('id', true);
-    const removed = store.remove(id);
+    const removed = store.remove(interaction.guildId, id);
     if (removed) await logAction(interaction.guild, 'unwarn', interaction.user, `#${id}`);
     await interaction.editReply(renderMessage(
       interaction.guildId,

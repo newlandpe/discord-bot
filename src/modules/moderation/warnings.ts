@@ -12,29 +12,31 @@ export class WarningStore {
 
   constructor(path: string) {
     this.db = new DatabaseSync(path);
-    this.db.exec(`CREATE TABLE IF NOT EXISTS warnings (
+    this.db.exec(`CREATE TABLE IF NOT EXISTS guild_warnings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      guild_id TEXT NOT NULL,
       user_id TEXT NOT NULL,
       moderator_id TEXT NOT NULL,
       reason TEXT NOT NULL,
       created_at INTEGER NOT NULL
     )`);
+    this.db.exec('CREATE INDEX IF NOT EXISTS guild_warnings_guild_user_id ON guild_warnings (guild_id, user_id, id)');
   }
 
-  add(userId: string, moderatorId: string, reason: string): void {
+  add(guildId: string, userId: string, moderatorId: string, reason: string): void {
     this.db
-      .prepare('INSERT INTO warnings (user_id, moderator_id, reason, created_at) VALUES (?, ?, ?, ?)')
-      .run(userId, moderatorId, reason, Date.now());
+      .prepare('INSERT INTO guild_warnings (guild_id, user_id, moderator_id, reason, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(guildId, userId, moderatorId, reason, Date.now());
   }
 
-  list(userId: string, limit = 10): Warning[] {
+  list(guildId: string, userId: string, limit = 10): Warning[] {
     return this.db
       .prepare(`SELECT id, moderator_id AS moderatorId, reason, created_at AS createdAt
-        FROM warnings WHERE user_id = ? ORDER BY id DESC LIMIT ?`)
-      .all(userId, limit) as unknown as Warning[];
+        FROM guild_warnings WHERE guild_id = ? AND user_id = ? ORDER BY id DESC LIMIT ?`)
+      .all(guildId, userId, limit) as unknown as Warning[];
   }
 
-  remove(id: number): boolean {
-    return this.db.prepare('DELETE FROM warnings WHERE id = ?').run(id).changes > 0;
+  remove(guildId: string, id: number): boolean {
+    return this.db.prepare('DELETE FROM guild_warnings WHERE guild_id = ? AND id = ?').run(guildId, id).changes > 0;
   }
 }
