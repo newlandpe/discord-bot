@@ -81,16 +81,18 @@ const en = {
   'settings.embed-main.image': { content: 'Large image URL' },
   'settings.embed-details-modal.title': { content: 'Embed author and footer' },
   'settings.embed-details.author': { content: 'Author name' },
+  'settings.embed-details.author-url': { content: 'Author URL' },
   'settings.embed-details.author-icon': { content: 'Author icon URL' },
   'settings.embed-details.footer': { content: 'Footer text' },
   'settings.embed-details.footer-icon': { content: 'Footer icon URL' },
-  'settings.embed-details.thumbnail': { content: 'Thumbnail URL' },
   'settings.embed-fields-modal.title': { content: 'Embed fields' },
   'settings.embed-fields.label': { content: 'Fields as JSON array' },
   'settings.embed-fields.placeholder': { content: '[{"name":"Rules","value":"Be respectful.","inline":false}]' },
+  'settings.embed-fields.thumbnail': { content: 'Thumbnail URL' },
   'settings.saved': { content: 'Settings saved.' },
   'settings.invalid-color': { content: 'Enter a color in #RRGGBB format, or leave it empty.' },
   'settings.invalid-fields': { content: 'Fields must be a JSON array with up to 25 objects containing a name and value.' },
+  'settings.preview-empty': { content: 'Add message text or an embed before previewing this message.' },
 } satisfies Record<string, MessageDefinition>;
 
 const uk: Record<keyof typeof en, MessageDefinition> = {
@@ -169,16 +171,18 @@ const uk: Record<keyof typeof en, MessageDefinition> = {
   'settings.embed-main.image': { content: 'URL великого зображення' },
   'settings.embed-details-modal.title': { content: 'Автор і підпис embed' },
   'settings.embed-details.author': { content: 'Ім’я автора' },
+  'settings.embed-details.author-url': { content: 'Посилання автора' },
   'settings.embed-details.author-icon': { content: 'URL іконки автора' },
   'settings.embed-details.footer': { content: 'Текст підпису' },
   'settings.embed-details.footer-icon': { content: 'URL іконки підпису' },
-  'settings.embed-details.thumbnail': { content: 'URL мініатюри' },
   'settings.embed-fields-modal.title': { content: 'Поля embed' },
   'settings.embed-fields.label': { content: 'Поля як JSON-масив' },
   'settings.embed-fields.placeholder': { content: '[{"name":"Правила","value":"Поважайте одне одного.","inline":false}]' },
+  'settings.embed-fields.thumbnail': { content: 'URL мініатюри' },
   'settings.saved': { content: 'Налаштування збережено.' },
   'settings.invalid-color': { content: 'Введіть колір у форматі #RRGGBB або залиште поле порожнім.' },
   'settings.invalid-fields': { content: 'Поля мають бути JSON-масивом максимум із 25 об’єктів із name та value.' },
+  'settings.preview-empty': { content: 'Додайте текст або embed, перш ніж переглядати повідомлення.' },
 };
 
 export const messageCatalogs: Record<'en' | 'uk', Record<string, MessageDefinition>> = { en, uk };
