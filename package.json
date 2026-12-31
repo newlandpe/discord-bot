@@ -12,10 +12,12 @@
     "test": "tsc && node --test \"dist/**/*.test.js\""
   },
   "dependencies": {
-    "discord.js": "14.28.1"
+    "discord.js": "14.28.1",
+    "drizzle-orm": "1.0.0-rc.6"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "drizzle-kit": "1.0.0-rc.6",
     "typescript": "6.0.3"
   }
 }
