@@ -15,9 +15,10 @@ import {
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
-import type { Guild } from 'discord.js';
+import type { Guild, MessageActionRowComponentBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { config } from '../../config.js';
+import { messageCatalogs } from '../../i18n/catalog.js';
 import { renderMessage, text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
 import type { EmbedTemplate, Locale } from '../../settings/store.js';
@@ -32,6 +33,16 @@ const welcomePreviewId = 'settings:welcome:preview';
 const welcomeEmbedMainId = 'settings:welcome:embed:main';
 const welcomeEmbedDetailsId = 'settings:welcome:embed:details';
 const welcomeEmbedFieldsId = 'settings:welcome:embed:fields';
+const translationLocalePrefix = 'settings:translations:locale:';
+const translationCategoryPrefix = 'settings:translations:category:';
+const translationMessagePrefix = 'settings:translations:message:';
+const translationEditPrefix = 'settings:translations:edit:';
+const translationModalPrefix = 'settings:translations:modal:';
+const translationResetPrefix = 'settings:translations:reset:';
+const translationBackPrefix = 'settings:translations:back:';
+const translationPagePrefix = 'settings:translations:page:';
+const translationCategories = ['common', 'welcome', 'ticket', 'moderation', 'settings'] as const;
+type TranslationCategory = (typeof translationCategories)[number];
 
 export const settingsCommand: Command = {
   data: new SlashCommandBuilder()
@@ -56,6 +67,7 @@ function homePanel(guildId: string) {
     .addOptions(
       { label: text(guildId, 'settings.section.language', {}, locale), value: 'language' },
       { label: text(guildId, 'settings.section.welcome', {}, locale), value: 'welcome' },
+      { label: text(guildId, 'settings.section.translations', {}, locale), value: 'translations' },
     );
   return {
     content: text(guildId, 'settings.home', {}, locale),
@@ -135,6 +147,121 @@ function welcomePanel(guildId: string, guild: Guild) {
   };
 }
 
+function translationPanel(
+  guildId: string,
+  targetLocale: Locale,
+  category?: TranslationCategory,
+  page = 0,
+) {
+  const uiLocale = settingsStore.getLocale(guildId);
+  const localeMenu = new StringSelectMenuBuilder()
+    .setCustomId(`${translationLocalePrefix}${category ?? 'none'}:${page}`)
+    .setPlaceholder(text(guildId, 'settings.translation.prompt', {}, uiLocale))
+    .addOptions(
+      { label: 'Українська', value: 'uk', default: targetLocale === 'uk' },
+      { label: 'English', value: 'en', default: targetLocale === 'en' },
+    );
+  const categoryMenu = new StringSelectMenuBuilder()
+    .setCustomId(`${translationCategoryPrefix}${targetLocale}`)
+    .setPlaceholder(text(guildId, 'settings.translation.prompt', {}, uiLocale))
+    .addOptions(translationCategories.map((value) => ({
+      label: text(guildId, `settings.translation.category.${value}`, {}, uiLocale),
+      value,
+      default: value === category,
+    })));
+  const components: ActionRowBuilder<MessageActionRowComponentBuilder>[] = [
+    new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(localeMenu),
+    new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(categoryMenu),
+  ];
+
+  if (category) {
+    const keys = Object.keys(messageCatalogs.en).filter((key) => key.startsWith(`${category}.`));
+    const pageCount = Math.max(1, Math.ceil(keys.length / 25));
+    const selectedPage = Math.min(Math.max(page, 0), pageCount - 1);
+    const messageMenu = new StringSelectMenuBuilder()
+      .setCustomId(`${translationMessagePrefix}${targetLocale}:${category}:${selectedPage}`)
+      .setPlaceholder(text(guildId, 'settings.translation.prompt', {}, uiLocale))
+      .addOptions(keys.slice(selectedPage * 25, selectedPage * 25 + 25).map((key) => ({
+        label: shorten(text(guildId, key, {}, targetLocale)) || key,
+        description: key,
+        value: key,
+      })));
+    components.push(new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(messageMenu));
+
+    const buttons: ButtonBuilder[] = [];
+    if (selectedPage > 0) {
+      buttons.push(new ButtonBuilder()
+        .setCustomId(`${translationPagePrefix}${targetLocale}:${category}:${selectedPage - 1}`)
+        .setLabel(text(guildId, 'settings.translation.previous', {}, uiLocale))
+        .setStyle(ButtonStyle.Secondary));
+    }
+    if (selectedPage < pageCount - 1) {
+      buttons.push(new ButtonBuilder()
+        .setCustomId(`${translationPagePrefix}${targetLocale}:${category}:${selectedPage + 1}`)
+        .setLabel(text(guildId, 'settings.translation.next', {}, uiLocale))
+        .setStyle(ButtonStyle.Secondary));
+    }
+    buttons.push(new ButtonBuilder()
+      .setCustomId(homeId)
+      .setLabel(text(guildId, 'settings.back', {}, uiLocale))
+      .setStyle(ButtonStyle.Secondary));
+    components.push(new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(buttons));
+  } else {
+    components.push(new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(homeId)
+        .setLabel(text(guildId, 'settings.back', {}, uiLocale))
+        .setStyle(ButtonStyle.Secondary),
+    ));
+  }
+
+  return {
+    content: text(guildId, 'settings.translation.prompt', {}, uiLocale),
+    components,
+    allowedMentions: { parse: [] as const },
+  };
+}
+
+function translationEntryPanel(
+  guildId: string,
+  targetLocale: Locale,
+  category: TranslationCategory,
+  page: number,
+  key: string,
+) {
+  const uiLocale = settingsStore.getLocale(guildId);
+  const override = settingsStore.getTranslation(guildId, key, targetLocale);
+  const current = text(guildId, key, {}, targetLocale);
+  const status = override?.content !== null && override?.content !== undefined
+    ? text(guildId, 'settings.translation.custom', {}, uiLocale)
+    : text(guildId, 'settings.translation.default', {}, uiLocale);
+  const edit = new ButtonBuilder()
+    .setCustomId(`${translationEditPrefix}${targetLocale}:${category}:${page}:${key}`)
+    .setLabel(text(guildId, 'settings.translation.edit', {}, uiLocale))
+    .setStyle(ButtonStyle.Primary);
+  const reset = new ButtonBuilder()
+    .setCustomId(`${translationResetPrefix}${targetLocale}:${category}:${page}:${key}`)
+    .setLabel(text(guildId, 'settings.translation.reset', {}, uiLocale))
+    .setStyle(ButtonStyle.Secondary);
+  const back = new ButtonBuilder()
+    .setCustomId(`${translationBackPrefix}${targetLocale}:${category}:${page}`)
+    .setLabel(text(guildId, 'settings.back', {}, uiLocale))
+    .setStyle(ButtonStyle.Secondary);
+  return {
+    content: `**${key}**\n${status}\n\n${current.slice(0, 1600)}`,
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(edit, reset, back)],
+    allowedMentions: { parse: [] as const },
+  };
+}
+
+function shorten(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().slice(0, 100);
+}
+
+function parseCategory(value: string | undefined): TranslationCategory | undefined {
+  return translationCategories.find((category) => category === value);
+}
+
 export function registerSettings(client: Client): void {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inCachedGuild() || !('customId' in interaction)) return;
@@ -152,16 +279,46 @@ export function registerSettings(client: Client): void {
     try {
       if (interaction.isStringSelectMenu()) {
         if (interaction.customId === sectionId) {
-          await interaction.update(
-            interaction.values[0] === 'language'
-              ? languagePanel(guildId)
-              : welcomePanel(guildId, interaction.guild),
-          );
+          const section = interaction.values[0];
+          const panel = section === 'language'
+            ? languagePanel(guildId)
+            : section === 'welcome'
+              ? welcomePanel(guildId, interaction.guild)
+              : translationPanel(guildId, settingsStore.getLocale(guildId));
+          await interaction.update(panel);
           return;
         }
         if (interaction.customId === localeId) {
           settingsStore.setLocale(guildId, interaction.values[0] as Locale);
           await interaction.update(languagePanel(guildId, true));
+          return;
+        }
+        if (interaction.customId.startsWith(translationLocalePrefix)) {
+          const [categoryValue, pageValue] = interaction.customId.slice(translationLocalePrefix.length).split(':');
+          await interaction.update(translationPanel(
+            guildId,
+            interaction.values[0] as Locale,
+            parseCategory(categoryValue),
+            Number(pageValue),
+          ));
+          return;
+        }
+        if (interaction.customId.startsWith(translationCategoryPrefix)) {
+          const targetLocale = interaction.customId.slice(translationCategoryPrefix.length) as Locale;
+          await interaction.update(translationPanel(guildId, targetLocale, parseCategory(interaction.values[0]), 0));
+          return;
+        }
+        if (interaction.customId.startsWith(translationMessagePrefix)) {
+          const [localeValue, categoryValue, pageValue] = interaction.customId.slice(translationMessagePrefix.length).split(':');
+          const category = parseCategory(categoryValue);
+          if (!category) return;
+          await interaction.update(translationEntryPanel(
+            guildId,
+            localeValue as Locale,
+            category,
+            Number(pageValue),
+            interaction.values[0],
+          ));
           return;
         }
       }
@@ -228,6 +385,49 @@ export function registerSettings(client: Client): void {
               : { content: text(guildId, 'settings.preview-empty') }),
             flags: MessageFlags.Ephemeral,
           });
+          return;
+        }
+        if (interaction.customId.startsWith(translationPagePrefix)) {
+          const [localeValue, categoryValue, pageValue] = interaction.customId.slice(translationPagePrefix.length).split(':');
+          const category = parseCategory(categoryValue);
+          if (category) await interaction.update(translationPanel(guildId, localeValue as Locale, category, Number(pageValue)));
+          return;
+        }
+        if (interaction.customId.startsWith(translationBackPrefix)) {
+          const [localeValue, categoryValue, pageValue] = interaction.customId.slice(translationBackPrefix.length).split(':');
+          const category = parseCategory(categoryValue);
+          if (category) await interaction.update(translationPanel(guildId, localeValue as Locale, category, Number(pageValue)));
+          return;
+        }
+        if (interaction.customId.startsWith(translationResetPrefix)) {
+          const [localeValue, categoryValue, pageValue, key] = interaction.customId.slice(translationResetPrefix.length).split(':');
+          const category = parseCategory(categoryValue);
+          if (!category || !key) return;
+          const targetLocale = localeValue as Locale;
+          const current = settingsStore.getTranslation(guildId, key, targetLocale);
+          settingsStore.setTranslation(guildId, key, targetLocale, {
+            content: null,
+            ...(current?.embedConfigured ? { embed: current.embed } : {}),
+          });
+          await interaction.update(translationEntryPanel(guildId, targetLocale, category, Number(pageValue), key));
+          return;
+        }
+        if (interaction.customId.startsWith(translationEditPrefix)) {
+          const [localeValue, , , key] = interaction.customId.slice(translationEditPrefix.length).split(':');
+          if (!key) return;
+          const targetLocale = localeValue as Locale;
+          const modal = new ModalBuilder()
+            .setCustomId(`${translationModalPrefix}${targetLocale}:${key}`)
+            .setTitle(text(guildId, 'settings.translation.modal-title'));
+          const input = modalInput(
+            'content',
+            text(guildId, 'settings.translation.modal-label'),
+            text(guildId, key, {}, targetLocale),
+            2000,
+            TextInputStyle.Paragraph,
+          ).setPlaceholder(text(guildId, 'settings.translation.modal-placeholder'));
+          modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+          await interaction.showModal(modal);
           return;
         }
       }
@@ -324,6 +524,22 @@ export function registerSettings(client: Client): void {
         setOptional(embed, 'thumbnailUrl', thumbnailUrl);
         saveWelcomeEmbed(guildId, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
+        return;
+      }
+
+      if (interaction.isModalSubmit() && interaction.customId.startsWith(translationModalPrefix)) {
+        const [localeValue, ...keyParts] = interaction.customId.slice(translationModalPrefix.length).split(':');
+        const key = keyParts.join(':');
+        const targetLocale = localeValue as Locale;
+        const current = settingsStore.getTranslation(guildId, key, targetLocale);
+        settingsStore.setTranslation(guildId, key, targetLocale, {
+          content: interaction.fields.getTextInputValue('content'),
+          ...(current?.embedConfigured ? { embed: current.embed } : {}),
+        });
+        await interaction.reply({
+          content: text(guildId, 'settings.saved'),
+          flags: MessageFlags.Ephemeral,
+        });
       }
     } catch (error) {
       console.error(error);
