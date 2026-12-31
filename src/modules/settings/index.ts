@@ -36,6 +36,7 @@ const themeEditId = 'settings:theme:edit';
 const welcomeChannelId = 'settings:welcome:channel';
 const welcomeTextId = 'settings:welcome:text';
 const welcomeActionId = 'settings:welcome:action';
+const welcomeEmbedActionId = 'settings:welcome:embed-action';
 const ticketRoleId = 'settings:tickets:role';
 const ticketActionId = 'settings:tickets:action';
 const moderationChannelId = 'settings:moderation:channel';
@@ -153,9 +154,7 @@ function welcomePanel(guildId: string, guild: Guild) {
     .setChannelTypes(ChannelType.GuildText);
   const actions = actionMenu(guildId, welcomeActionId, [
     { label: text(guildId, 'settings.welcome.edit-text', {}, locale), value: 'text' },
-    { label: text(guildId, 'settings.welcome.edit-embed', {}, locale), value: 'embed' },
-    { label: text(guildId, 'settings.welcome.edit-details', {}, locale), value: 'details' },
-    { label: text(guildId, 'settings.welcome.edit-fields', {}, locale), value: 'fields' },
+    { label: text(guildId, 'settings.welcome.embed-settings', {}, locale), value: 'embed' },
     { label: text(guildId, 'settings.welcome.preview', {}, locale), value: 'preview' },
     {
       label: text(guildId, options.enabled ? 'settings.welcome.toggle.disable' : 'settings.welcome.toggle.enable', {}, locale),
@@ -171,6 +170,20 @@ function welcomePanel(guildId: string, guild: Guild) {
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actions),
     ],
     allowedMentions: { parse: [] as const },
+  };
+}
+
+function welcomeEmbedPanel(guildId: string) {
+  const locale = settingsStore.getLocale(guildId);
+  const actions = actionMenu(guildId, welcomeEmbedActionId, [
+    { label: text(guildId, 'settings.welcome.edit-embed', {}, locale), value: 'main' },
+    { label: text(guildId, 'settings.welcome.edit-details', {}, locale), value: 'details' },
+    { label: text(guildId, 'settings.welcome.edit-fields', {}, locale), value: 'fields' },
+    { label: text(guildId, 'settings.back', {}, locale), value: 'back' },
+  ]);
+  return {
+    content: text(guildId, 'settings.welcome.embed-summary', {}, locale),
+    components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actions)],
   };
 }
 
@@ -449,11 +462,7 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
           if (action === 'text') {
             await interaction.showModal(welcomeTextModal(guildId));
           } else if (action === 'embed') {
-            await interaction.showModal(embedMainModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
-          } else if (action === 'details') {
-            await interaction.showModal(embedDetailsModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
-          } else if (action === 'fields') {
-            await interaction.showModal(embedFieldsModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
+            await updatePanel(interaction, () => welcomeEmbedPanel(guildId));
           } else if (action === 'preview') {
             await interaction.deferReply({ flags: MessageFlags.Ephemeral });
             const preview = welcomePreview(guildId, interaction.guild, interaction.user.id, interaction.user.username);
@@ -468,6 +477,20 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
             await updatePanel(interaction, () => welcomePanel(guildId, interaction.guild));
           } else {
             await updatePanel(interaction, () => homePanel(guildId));
+          }
+          return;
+        }
+        if (interaction.customId === welcomeEmbedActionId) {
+          const action = interaction.values[0];
+          const locale = settingsStore.getLocale(guildId);
+          if (action === 'main') {
+            await interaction.showModal(embedMainModal(guildId, locale, 'welcome.message'));
+          } else if (action === 'details') {
+            await interaction.showModal(embedDetailsModal(guildId, locale, 'welcome.message'));
+          } else if (action === 'fields') {
+            await interaction.showModal(embedFieldsModal(guildId, locale, 'welcome.message'));
+          } else {
+            await updatePanel(interaction, () => welcomePanel(guildId, interaction.guild));
           }
           return;
         }
