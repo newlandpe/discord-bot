@@ -15,11 +15,11 @@ Run `/settings` as a member with the Manage Server permission. The private setti
 
 The welcome message supports custom text and a complete embed: title, description, color, links, images, author, footer, and fields. The message editor can also configure embeds for ticket messages, moderation responses, and the moderation log. A shared accent color and footer keep those embeds consistent. You can customize or restore built-in text and embeds for Ukrainian and English; slash command descriptions refresh when translations change.
 
-`WELCOME_CHANNEL_ID`, `MOD_LOG_CHANNEL_ID`, and `TICKET_SUPPORT_ROLE_ID` are optional startup fallbacks. Values explicitly saved through `/settings` take precedence over them. Welcome templates support `{mention}`, `{user}`, `{server}`, and `{member_count}`. Ticket and moderation templates also support values such as `{thread}`, `{supportRole}`, `{duration}`, `{count}`, `{id}`, `{reason}`, `{moderator}`, and `{target}`.
+Only `DISCORD_TOKEN` and `GUILD_ID` are configured through `.env`. Set welcome and moderation channels and the ticket support role in `/settings`. Welcome templates support `{mention}`, `{user}`, `{server}`, and `{member_count}`. Ticket and moderation templates also support values such as `{thread}`, `{supportRole}`, `{duration}`, `{count}`, `{id}`, `{reason}`, `{moderator}`, and `{target}`.
 
 ## Tickets
 
-1. Choose the support role in `/settings` (or set `TICKET_SUPPORT_ROLE_ID` as a startup fallback).
+1. Choose the support role in `/settings`.
 2. Give the bot the Create Private Threads, Send Messages in Threads, and Manage Threads permissions. If the support role cannot be mentioned, also grant Mention @everyone, @here, and All Roles.
 3. Run `/ticket-panel` in a text channel visible to all members.
 
