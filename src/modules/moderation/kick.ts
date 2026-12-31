@@ -1,7 +1,7 @@
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { config } from '../../config.js';
-import { localizedDescription, text } from '../../i18n/render.js';
+import { localizedDescription, renderMessage } from '../../i18n/render.js';
 import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 
@@ -27,11 +27,11 @@ export const kick: Command = {
     const target = interaction.options.getMember('user');
     const reason = interaction.options.getString('reason') ?? undefined;
     if (!target || !target.kickable || !canModerate(interaction.member, target)) {
-      await interaction.editReply(text(interaction.guildId, 'moderation.kick.unable'));
+      await interaction.editReply(renderMessage(interaction.guildId, 'moderation.kick.unable'));
       return;
     }
     await target.kick(reason);
     await logAction(interaction.guild, 'kick', interaction.user, `${target.user}`, reason);
-    await interaction.editReply(text(interaction.guildId, 'moderation.kick.success', { user: target.user.tag }));
+    await interaction.editReply(renderMessage(interaction.guildId, 'moderation.kick.success', { user: target.user.tag }));
   },
 };

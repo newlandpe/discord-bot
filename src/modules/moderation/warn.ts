@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { config } from '../../config.js';
-import { localizedDescription, text } from '../../i18n/render.js';
+import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
 import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 import { WarningStore } from './warnings.js';
@@ -66,7 +66,9 @@ export const warnings: Command = {
         reason: w.reason,
       }));
     await interaction.reply({
-      content: lines.join('\n').slice(0, 2000) || text(interaction.guildId, 'moderation.warnings.empty'),
+      ...(lines.length
+        ? { content: lines.join('\n').slice(0, 2000) }
+        : renderMessage(interaction.guildId, 'moderation.warnings.empty')),
       flags: MessageFlags.Ephemeral,
       allowedMentions: { parse: [] },
     });
@@ -91,7 +93,7 @@ export const unwarn: Command = {
     const id = interaction.options.getInteger('id', true);
     const removed = store.remove(id);
     if (removed) await logAction(interaction.guild, 'unwarn', interaction.user, `#${id}`);
-    await interaction.editReply(text(
+    await interaction.editReply(renderMessage(
       interaction.guildId,
       removed ? 'moderation.unwarn.removed' : 'moderation.unwarn.missing',
       { id },

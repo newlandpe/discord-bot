@@ -4,7 +4,7 @@ import {
 } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { config } from '../../config.js';
-import { localizedDescription, text } from '../../i18n/render.js';
+import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
 
 export const openTicketId = 'ticket:open';
 
@@ -21,7 +21,7 @@ export const ticketPanel: Command = {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const { channel } = interaction;
     if (channel?.type !== ChannelType.GuildText) {
-      await interaction.editReply(text(interaction.guildId, 'ticket.panel.text-channel-only'));
+      await interaction.editReply(renderMessage(interaction.guildId, 'ticket.panel.text-channel-only'));
       return;
     }
     const button = new ButtonBuilder()
@@ -30,10 +30,10 @@ export const ticketPanel: Command = {
       .setEmoji('🎫')
       .setStyle(ButtonStyle.Primary);
     await channel.send({
-      content: text(interaction.guildId, 'ticket.panel.message'),
+      ...renderMessage(interaction.guildId, 'ticket.panel.message'),
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
       allowedMentions: { parse: [] },
     });
-    await interaction.editReply(text(interaction.guildId, 'ticket.panel.published'));
+    await interaction.editReply(renderMessage(interaction.guildId, 'ticket.panel.published'));
   },
 };

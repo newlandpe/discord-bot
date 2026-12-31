@@ -1,8 +1,7 @@
-import { EmbedBuilder, Guild, User } from 'discord.js';
+import { Guild, User } from 'discord.js';
 import { config } from '../../config.js';
-import { text } from '../../i18n/render.js';
+import { renderMessage, text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
-import { getGuildTheme } from '../../settings/theme.js';
 
 export async function logAction(
   guild: Guild,
@@ -18,16 +17,14 @@ export async function logAction(
   try {
     const channel = await guild.channels.fetch(channelId);
     if (!channel?.isSendable()) return;
-    const embed = new EmbedBuilder()
-      .setTitle(text(guild.id, `moderation.log.${actionKey}`, variables))
-      .setColor(getGuildTheme(guild.id).accentColor)
-      .addFields(
-        { name: text(guild.id, 'moderation.log.moderator'), value: `${moderator}`, inline: true },
-        { name: text(guild.id, 'moderation.log.target'), value: target, inline: true },
-        { name: text(guild.id, 'moderation.log.reason'), value: reason ?? text(guild.id, 'moderation.log.not-specified') },
-      )
-      .setTimestamp();
-    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    const message = renderMessage(guild.id, 'moderation.log.entry', {
+      action: text(guild.id, `moderation.log.${actionKey}`, variables),
+      moderator: `${moderator}`,
+      target,
+      reason: reason ?? text(guild.id, 'moderation.log.not-specified'),
+    });
+    if (message.embeds?.length) message.embeds[0].setTimestamp();
+    await channel.send(message);
   } catch (error) {
     console.error(error);
   }

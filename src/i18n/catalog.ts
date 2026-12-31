@@ -63,6 +63,16 @@ const en = {
   'moderation.log.warn': { content: 'Warning issued' },
   'moderation.log.unwarn': { content: 'Warning removed' },
   'moderation.log.ticket-closed': { content: 'Ticket closed' },
+  'moderation.log.entry': {
+    embed: {
+      title: '{action}',
+      fields: [
+        { name: 'Moderator', value: '{moderator}', inline: true },
+        { name: 'Target', value: '{target}', inline: true },
+        { name: 'Reason', value: '{reason}' },
+      ],
+    },
+  },
   'moderation.log.moderator': { content: 'Moderator' },
   'moderation.log.target': { content: 'Target' },
   'moderation.log.reason': { content: 'Reason' },
@@ -207,6 +217,16 @@ const uk: Record<keyof typeof en, MessageDefinition> = {
   'moderation.log.warn': { content: 'Видано попередження' },
   'moderation.log.unwarn': { content: 'Попередження знято' },
   'moderation.log.ticket-closed': { content: 'Звернення закрито' },
+  'moderation.log.entry': {
+    embed: {
+      title: '{action}',
+      fields: [
+        { name: 'Модератор', value: '{moderator}', inline: true },
+        { name: 'Ціль', value: '{target}', inline: true },
+        { name: 'Причина', value: '{reason}' },
+      ],
+    },
+  },
   'moderation.log.moderator': { content: 'Модератор' },
   'moderation.log.target': { content: 'Ціль' },
   'moderation.log.reason': { content: 'Причина' },

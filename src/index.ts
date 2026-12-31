@@ -4,7 +4,7 @@ import { config } from './config.js';
 import { registerTickets } from './modules/tickets/index.js';
 import { registerWelcome } from './modules/welcome.js';
 import { registerSettings } from './modules/settings/index.js';
-import { text } from './i18n/render.js';
+import { renderMessage } from './i18n/render.js';
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
@@ -27,7 +27,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     await command.execute(interaction);
   } catch (error) {
     console.error(error);
-    const reply = { content: text(interaction.guildId, 'common.command-error'), flags: MessageFlags.Ephemeral } as const;
+    const reply = { ...renderMessage(interaction.guildId, 'common.command-error'), flags: MessageFlags.Ephemeral } as const;
     await (interaction.replied || interaction.deferred
       ? interaction.followUp(reply)
       : interaction.reply(reply)

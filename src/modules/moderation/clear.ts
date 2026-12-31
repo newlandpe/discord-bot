@@ -1,7 +1,7 @@
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { config } from '../../config.js';
-import { localizedDescription, text } from '../../i18n/render.js';
+import { localizedDescription, renderMessage } from '../../i18n/render.js';
 import { logAction } from './log.js';
 
 export const clear: Command = {
@@ -23,12 +23,12 @@ export const clear: Command = {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const { channel } = interaction;
     if (!channel || channel.isDMBased()) {
-      await interaction.editReply(text(interaction.guildId, 'moderation.clear.unavailable'));
+      await interaction.editReply(renderMessage(interaction.guildId, 'moderation.clear.unavailable'));
       return;
     }
     // Discord не дає масово видаляти повідомлення, старші за 14 днів.
     const deleted = await channel.bulkDelete(interaction.options.getInteger('count', true), true);
     await logAction(interaction.guild, 'clear', interaction.user, `${channel}`, undefined, { count: deleted.size });
-    await interaction.editReply(text(interaction.guildId, 'moderation.clear.success', { count: deleted.size }));
+    await interaction.editReply(renderMessage(interaction.guildId, 'moderation.clear.success', { count: deleted.size }));
   },
 };

@@ -1,11 +1,16 @@
 import { EmbedBuilder } from 'discord.js';
-import type { MessageCreateOptions } from 'discord.js';
 import { messageCatalogs } from './catalog.js';
 import { settingsStore } from '../settings/store.js';
 import type { EmbedTemplate, Locale } from '../settings/store.js';
 import { getGuildTheme } from '../settings/theme.js';
 
 export type MessageVariables = Record<string, string | number>;
+
+export interface RenderedMessage {
+  content?: string;
+  embeds?: EmbedBuilder[];
+  allowedMentions: { parse: [] };
+}
 
 export function localizedDescription(guildId: string, key: string) {
   return {
@@ -70,7 +75,7 @@ export function text(
 ): string {
   const override = settingsStore.getTranslation(guildId, key, locale);
   const definition = messageCatalogs[locale][key] ?? messageCatalogs.en[key];
-  const source = override?.content ?? definition?.content ?? key;
+  const source = override?.content ?? definition?.content ?? (definition ? '' : key);
   return interpolate(source, variables);
 }
 
@@ -79,7 +84,7 @@ export function renderMessage(
   key: string,
   variables: MessageVariables = {},
   locale: Locale = settingsStore.getLocale(guildId),
-): MessageCreateOptions {
+): RenderedMessage {
   const override = settingsStore.getTranslation(guildId, key, locale);
   const definition = messageCatalogs[locale][key] ?? messageCatalogs.en[key];
   const content = override?.content ?? definition?.content;
