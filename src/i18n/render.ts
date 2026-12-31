@@ -67,6 +67,13 @@ function renderEmbed(template: EmbedTemplate, variables: MessageVariables, guild
   return embed;
 }
 
+function hasEmbedContent(template: EmbedTemplate): boolean {
+  return Boolean(
+    template.title || template.description || template.url || template.thumbnailUrl || template.imageUrl ||
+    template.author?.name || template.footer?.text || template.fields?.length,
+  );
+}
+
 export function text(
   guildId: string,
   key: string,
@@ -91,7 +98,9 @@ export function renderMessage(
   const embedTemplate = override?.embedConfigured ? override.embed : definition?.embed;
   return {
     ...(content === undefined ? {} : { content: interpolate(content, variables) }),
-    ...(embedTemplate ? { embeds: [renderEmbed(embedTemplate, variables, guildId)] } : {}),
+    ...(embedTemplate && hasEmbedContent(embedTemplate)
+      ? { embeds: [renderEmbed(embedTemplate, variables, guildId)] }
+      : {}),
     allowedMentions: { parse: [] },
   };
 }

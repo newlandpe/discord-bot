@@ -46,10 +46,18 @@ const translationLocalePrefix = 'settings:translations:locale:';
 const translationCategoryPrefix = 'settings:translations:category:';
 const translationMessagePrefix = 'settings:translations:message:';
 const translationEditPrefix = 'settings:translations:edit:';
+const translationEmbedPrefix = 'settings:translations:embed:';
+const translationEmbedDetailsPrefix = 'settings:translations:embed-details:';
+const translationEmbedFieldsPrefix = 'settings:translations:embed-fields:';
+const translationPreviewPrefix = 'settings:translations:preview:';
 const translationModalPrefix = 'settings:translations:modal:';
 const translationResetPrefix = 'settings:translations:reset:';
+const translationResetEmbedPrefix = 'settings:translations:reset-embed:';
 const translationBackPrefix = 'settings:translations:back:';
 const translationPagePrefix = 'settings:translations:page:';
+const embedMainModalPrefix = 'settings:message-embed:main:';
+const embedDetailsModalPrefix = 'settings:message-embed:details:';
+const embedFieldsModalPrefix = 'settings:message-embed:fields:';
 const translationCategories = ['common', 'welcome', 'ticket', 'moderation', 'settings'] as const;
 type TranslationCategory = (typeof translationCategories)[number];
 
@@ -333,6 +341,21 @@ function translationEntryPanel(
     .setCustomId(`${translationEditPrefix}${targetLocale}:${category}:${page}:${key}`)
     .setLabel(text(guildId, 'settings.translation.edit', {}, uiLocale))
     .setStyle(ButtonStyle.Primary);
+  const buttons = [edit];
+  if (isEmbeddableMessage(key)) {
+    buttons.push(new ButtonBuilder()
+      .setCustomId(`${translationEmbedPrefix}${targetLocale}:${category}:${page}:${key}`)
+      .setLabel(text(guildId, 'settings.translation.edit-embed', {}, uiLocale))
+      .setStyle(ButtonStyle.Primary));
+    buttons.push(new ButtonBuilder()
+      .setCustomId(`${translationEmbedDetailsPrefix}${targetLocale}:${category}:${page}:${key}`)
+      .setLabel(text(guildId, 'settings.translation.edit-embed-details', {}, uiLocale))
+      .setStyle(ButtonStyle.Secondary));
+    buttons.push(new ButtonBuilder()
+      .setCustomId(`${translationEmbedFieldsPrefix}${targetLocale}:${category}:${page}:${key}`)
+      .setLabel(text(guildId, 'settings.translation.edit-embed-fields', {}, uiLocale))
+      .setStyle(ButtonStyle.Secondary));
+  }
   const reset = new ButtonBuilder()
     .setCustomId(`${translationResetPrefix}${targetLocale}:${category}:${page}:${key}`)
     .setLabel(text(guildId, 'settings.translation.reset', {}, uiLocale))
@@ -341,11 +364,40 @@ function translationEntryPanel(
     .setCustomId(`${translationBackPrefix}${targetLocale}:${category}:${page}`)
     .setLabel(text(guildId, 'settings.back', {}, uiLocale))
     .setStyle(ButtonStyle.Secondary);
+  const preview = new ButtonBuilder()
+    .setCustomId(`${translationPreviewPrefix}${targetLocale}:${category}:${page}:${key}`)
+    .setLabel(text(guildId, 'settings.translation.preview', {}, uiLocale))
+    .setStyle(ButtonStyle.Secondary);
+  const resetEmbed = new ButtonBuilder()
+    .setCustomId(`${translationResetEmbedPrefix}${targetLocale}:${category}:${page}:${key}`)
+    .setLabel(text(guildId, 'settings.translation.reset-embed', {}, uiLocale))
+    .setStyle(ButtonStyle.Secondary);
+  const lowerButtons = [preview];
+  if (isEmbeddableMessage(key)) lowerButtons.push(resetEmbed);
+  lowerButtons.push(back);
   return {
     content: `**${key}**\n${status}\n\n${current.slice(0, 1600)}`,
-    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(edit, reset, back)],
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(...buttons, reset),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(...lowerButtons),
+    ],
     allowedMentions: { parse: [] as const },
   };
+}
+
+function isEmbeddableMessage(key: string): boolean {
+  return new Set([
+    'common.command-error', 'common.ticket-error', 'welcome.message',
+    'ticket.panel.text-channel-only', 'ticket.panel.message', 'ticket.panel.published',
+    'ticket.unconfigured', 'ticket.already-creating', 'ticket.already-open',
+    'ticket.close.denied', 'ticket.close.announcement', 'ticket.thread.prompt', 'ticket.created',
+    'moderation.kick.unable', 'moderation.kick.success', 'moderation.ban.unable',
+    'moderation.ban.success', 'moderation.unban.success', 'moderation.timeout.invalid-duration',
+    'moderation.timeout.unable', 'moderation.timeout.success', 'moderation.untimeout.unable',
+    'moderation.untimeout.success', 'moderation.clear.unavailable', 'moderation.clear.success',
+    'moderation.warn.unable', 'moderation.warn.success', 'moderation.warnings.empty',
+    'moderation.unwarn.removed', 'moderation.unwarn.missing', 'moderation.log.entry',
+  ]).has(key);
 }
 
 function shorten(value: string): string {
@@ -503,15 +555,30 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           return;
         }
         if (interaction.customId === welcomeEmbedMainId) {
-          await interaction.showModal(embedMainModal(guildId));
+          await interaction.showModal(embedMainModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
           return;
         }
         if (interaction.customId === welcomeEmbedDetailsId) {
-          await interaction.showModal(embedDetailsModal(guildId));
+          await interaction.showModal(embedDetailsModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
           return;
         }
         if (interaction.customId === welcomeEmbedFieldsId) {
-          await interaction.showModal(embedFieldsModal(guildId));
+          await interaction.showModal(embedFieldsModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
+          return;
+        }
+        if (interaction.customId.startsWith(translationEmbedPrefix)) {
+          const [localeValue, , , key] = interaction.customId.slice(translationEmbedPrefix.length).split(':');
+          if (key) await interaction.showModal(embedMainModal(guildId, localeValue as Locale, key));
+          return;
+        }
+        if (interaction.customId.startsWith(translationEmbedDetailsPrefix)) {
+          const [localeValue, , , key] = interaction.customId.slice(translationEmbedDetailsPrefix.length).split(':');
+          if (key) await interaction.showModal(embedDetailsModal(guildId, localeValue as Locale, key));
+          return;
+        }
+        if (interaction.customId.startsWith(translationEmbedFieldsPrefix)) {
+          const [localeValue, , , key] = interaction.customId.slice(translationEmbedFieldsPrefix.length).split(':');
+          if (key) await interaction.showModal(embedFieldsModal(guildId, localeValue as Locale, key));
           return;
         }
         if (interaction.customId === welcomePreviewId) {
@@ -554,6 +621,48 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           await interaction.deferUpdate();
           await refreshCommands();
           await interaction.editReply(translationEntryPanel(guildId, targetLocale, category, Number(pageValue), key));
+          return;
+        }
+        if (interaction.customId.startsWith(translationResetEmbedPrefix)) {
+          const [localeValue, categoryValue, pageValue, key] = interaction.customId.slice(translationResetEmbedPrefix.length).split(':');
+          const category = parseCategory(categoryValue);
+          if (!category || !key) return;
+          const targetLocale = localeValue as Locale;
+          const current = settingsStore.getTranslation(guildId, key, targetLocale);
+          const definition = messageCatalogs[targetLocale][key] ?? messageCatalogs.en[key];
+          settingsStore.setTranslation(guildId, key, targetLocale, {
+            content: current?.content ?? null,
+            embed: definition?.embed ?? null,
+          });
+          await interaction.deferUpdate();
+          await interaction.editReply(translationEntryPanel(guildId, targetLocale, category, Number(pageValue), key));
+          return;
+        }
+        if (interaction.customId.startsWith(translationPreviewPrefix)) {
+          const [localeValue, , , key] = interaction.customId.slice(translationPreviewPrefix.length).split(':');
+          if (!key) return;
+          const preview = renderMessage(guildId, key, {
+            user: 'SampleUser',
+            mention: `<@${interaction.user.id}>`,
+            server: interaction.guild.name,
+            member_count: interaction.guild.memberCount,
+            thread: '#sample-ticket',
+            supportRole: '123456789012345678',
+            reason: 'Example reason',
+            duration: '1h',
+            count: 12,
+            id: 1,
+            date: 'today',
+            moderator: interaction.user.toString(),
+            target: 'SampleUser',
+            action: 'Sample action',
+          }, localeValue as Locale);
+          await interaction.reply({
+            ...(preview.content?.trim() || preview.embeds?.length
+              ? preview
+              : { content: text(guildId, 'settings.preview-empty') }),
+            flags: MessageFlags.Ephemeral,
+          });
           return;
         }
         if (interaction.customId.startsWith(translationEditPrefix)) {
@@ -619,8 +728,10 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         return;
       }
 
-      if (interaction.isModalSubmit() && interaction.customId === `${welcomeEmbedMainId}:modal`) {
-        const locale = settingsStore.getLocale(guildId);
+      if (interaction.isModalSubmit() && interaction.customId.startsWith(embedMainModalPrefix)) {
+        const target = parseEmbedModalId(interaction.customId, embedMainModalPrefix);
+        if (!target) return;
+        const { locale, key } = target;
         const title = optionalValue(interaction.fields.getTextInputValue('title'));
         const description = optionalValue(interaction.fields.getTextInputValue('description'));
         const colorValue = optionalValue(interaction.fields.getTextInputValue('color'));
@@ -634,20 +745,22 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           await interaction.reply({ content: text(guildId, 'settings.invalid-url', {}, locale), flags: MessageFlags.Ephemeral });
           return;
         }
-        const embed = currentWelcomeEmbed(guildId, locale);
+        const embed = currentMessageEmbed(guildId, key, locale);
         setOptional(embed, 'title', title);
         setOptional(embed, 'description', description);
         setOptional(embed, 'url', url);
         setOptional(embed, 'imageUrl', imageUrl);
         if (colorValue) embed.color = Number.parseInt(colorValue.slice(1), 16);
         else delete embed.color;
-        saveWelcomeEmbed(guildId, locale, embed);
+        saveMessageEmbed(guildId, key, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
       }
 
-      if (interaction.isModalSubmit() && interaction.customId === `${welcomeEmbedDetailsId}:modal`) {
-        const locale = settingsStore.getLocale(guildId);
+      if (interaction.isModalSubmit() && interaction.customId.startsWith(embedDetailsModalPrefix)) {
+        const target = parseEmbedModalId(interaction.customId, embedDetailsModalPrefix);
+        if (!target) return;
+        const { locale, key } = target;
         const authorName = optionalValue(interaction.fields.getTextInputValue('author'));
         const authorUrl = optionalValue(interaction.fields.getTextInputValue('author-url'));
         const authorIconUrl = optionalValue(interaction.fields.getTextInputValue('author-icon'));
@@ -657,7 +770,7 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           await interaction.reply({ content: text(guildId, 'settings.invalid-url', {}, locale), flags: MessageFlags.Ephemeral });
           return;
         }
-        const embed = currentWelcomeEmbed(guildId, locale);
+        const embed = currentMessageEmbed(guildId, key, locale);
         const author = { ...embed.author };
         setOptional(author, 'name', authorName);
         setOptional(author, 'url', authorUrl);
@@ -669,13 +782,15 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         setOptional(footer, 'iconUrl', footerIconUrl);
         if (Object.values(footer).some(Boolean)) embed.footer = footer;
         else delete embed.footer;
-        saveWelcomeEmbed(guildId, locale, embed);
+        saveMessageEmbed(guildId, key, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
       }
 
-      if (interaction.isModalSubmit() && interaction.customId === `${welcomeEmbedFieldsId}:modal`) {
-        const locale = settingsStore.getLocale(guildId);
+      if (interaction.isModalSubmit() && interaction.customId.startsWith(embedFieldsModalPrefix)) {
+        const target = parseEmbedModalId(interaction.customId, embedFieldsModalPrefix);
+        if (!target) return;
+        const { locale, key } = target;
         const rawFields = interaction.fields.getTextInputValue('fields').trim();
         const thumbnailUrl = optionalValue(interaction.fields.getTextInputValue('thumbnail'));
         if (!isHttpUrlOrEmpty(thumbnailUrl)) {
@@ -691,11 +806,11 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           await interaction.reply({ content: text(guildId, 'settings.invalid-fields', {}, locale), flags: MessageFlags.Ephemeral });
           return;
         }
-        const embed = currentWelcomeEmbed(guildId, locale);
+        const embed = currentMessageEmbed(guildId, key, locale);
         if (fields.length) embed.fields = fields;
         else delete embed.fields;
         setOptional(embed, 'thumbnailUrl', thumbnailUrl);
-        saveWelcomeEmbed(guildId, locale, embed);
+        saveMessageEmbed(guildId, key, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
       }
@@ -735,11 +850,10 @@ function modalInput(id: string, label: string, value: string | undefined, maxLen
   return input;
 }
 
-function embedMainModal(guildId: string): ModalBuilder {
-  const locale = settingsStore.getLocale(guildId);
-  const embed = currentWelcomeEmbed(guildId, locale);
+function embedMainModal(guildId: string, locale: Locale, key: string): ModalBuilder {
+  const embed = currentMessageEmbed(guildId, key, locale);
   return new ModalBuilder()
-    .setCustomId(`${welcomeEmbedMainId}:modal`)
+    .setCustomId(`${embedMainModalPrefix}${locale}:${key}`)
     .setTitle(text(guildId, 'settings.embed-main-modal.title', {}, locale))
     .addComponents(
       new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput('title', text(guildId, 'settings.embed-main.title', {}, locale), embed.title, 256)),
@@ -778,11 +892,10 @@ function themeModal(guildId: string): ModalBuilder {
     );
 }
 
-function embedDetailsModal(guildId: string): ModalBuilder {
-  const locale = settingsStore.getLocale(guildId);
-  const embed = currentWelcomeEmbed(guildId, locale);
+function embedDetailsModal(guildId: string, locale: Locale, key: string): ModalBuilder {
+  const embed = currentMessageEmbed(guildId, key, locale);
   return new ModalBuilder()
-    .setCustomId(`${welcomeEmbedDetailsId}:modal`)
+    .setCustomId(`${embedDetailsModalPrefix}${locale}:${key}`)
     .setTitle(text(guildId, 'settings.embed-details-modal.title', {}, locale))
     .addComponents(
       new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput('author', text(guildId, 'settings.embed-details.author', {}, locale), embed.author?.name, 256)),
@@ -793,14 +906,13 @@ function embedDetailsModal(guildId: string): ModalBuilder {
     );
 }
 
-function embedFieldsModal(guildId: string): ModalBuilder {
-  const locale = settingsStore.getLocale(guildId);
-  const embed = currentWelcomeEmbed(guildId, locale);
+function embedFieldsModal(guildId: string, locale: Locale, key: string): ModalBuilder {
+  const embed = currentMessageEmbed(guildId, key, locale);
   const fields = JSON.stringify(embed.fields ?? []);
   const fieldsInput = modalInput('fields', text(guildId, 'settings.embed-fields.label', {}, locale), fields, 4000, TextInputStyle.Paragraph)
     .setPlaceholder(text(guildId, 'settings.embed-fields.placeholder', {}, locale));
   return new ModalBuilder()
-    .setCustomId(`${welcomeEmbedFieldsId}:modal`)
+    .setCustomId(`${embedFieldsModalPrefix}${locale}:${key}`)
     .setTitle(text(guildId, 'settings.embed-fields-modal.title', {}, locale))
     .addComponents(
       new ActionRowBuilder<TextInputBuilder>().addComponents(fieldsInput),
@@ -808,17 +920,27 @@ function embedFieldsModal(guildId: string): ModalBuilder {
     );
 }
 
-function currentWelcomeEmbed(guildId: string, locale: Locale): EmbedTemplate {
-  const translation = settingsStore.getTranslation(guildId, 'welcome.message', locale);
-  return translation?.embedConfigured ? { ...translation.embed } : {};
+function currentMessageEmbed(guildId: string, key: string, locale: Locale): EmbedTemplate {
+  const translation = settingsStore.getTranslation(guildId, key, locale);
+  if (translation?.embedConfigured) return { ...translation.embed };
+  const definition = messageCatalogs[locale][key] ?? messageCatalogs.en[key];
+  return { ...definition?.embed };
 }
 
-function saveWelcomeEmbed(guildId: string, locale: Locale, embed: EmbedTemplate): void {
-  const translation = settingsStore.getTranslation(guildId, 'welcome.message', locale);
-  settingsStore.setTranslation(guildId, 'welcome.message', locale, {
-    content: translation?.content ?? text(guildId, 'welcome.message', {}, locale),
+function saveMessageEmbed(guildId: string, key: string, locale: Locale, embed: EmbedTemplate): void {
+  const translation = settingsStore.getTranslation(guildId, key, locale);
+  const definition = messageCatalogs[locale][key] ?? messageCatalogs.en[key];
+  settingsStore.setTranslation(guildId, key, locale, {
+    content: translation?.content ?? definition?.content ?? null,
     embed,
   });
+}
+
+function parseEmbedModalId(customId: string, prefix: string): { locale: Locale; key: string } | null {
+  const [locale, ...keyParts] = customId.slice(prefix.length).split(':');
+  const key = keyParts.join(':');
+  if ((locale !== 'en' && locale !== 'uk') || !key) return null;
+  return { locale, key };
 }
 
 function optionalValue(value: string): string | undefined {
