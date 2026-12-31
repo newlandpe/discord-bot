@@ -88,11 +88,6 @@ export class SettingsStore {
     return row?.value;
   }
 
-  getValueOrFallback(guildId: string, key: string, fallback: string | null): string | null {
-    const value = this.getValue(guildId, key);
-    return value === undefined ? fallback : value;
-  }
-
   setValue(guildId: string, key: string, value: string | null): void {
     this.db
       .prepare(`INSERT INTO guild_values (guild_id, setting_key, value) VALUES (?, ?, ?)

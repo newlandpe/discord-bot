@@ -1,5 +1,4 @@
 import { Guild, User } from 'discord.js';
-import { config } from '../../config.js';
 import { renderMessage, text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
 
@@ -11,7 +10,7 @@ export async function logAction(
   reason?: string,
   variables: Record<string, string | number> = {},
 ): Promise<void> {
-  const channelId = settingsStore.getValueOrFallback(guild.id, 'moderation.log-channel-id', config.modLogChannelId);
+  const channelId = settingsStore.getValue(guild.id, 'moderation.log-channel-id');
   if (!channelId) return;
 
   try {

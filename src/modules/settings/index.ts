@@ -151,7 +151,7 @@ function themePanel(guildId: string, resetDone = false) {
 function welcomePanel(guildId: string, guild: Guild) {
   const locale = settingsStore.getLocale(guildId);
   const options = settingsStore.getMessageOptions(guildId, 'welcome');
-  const channelId = options.channelId ?? config.welcomeChannelId;
+  const channelId = options.channelId;
   const channelName = channelId ? guild.channels.cache.get(channelId)?.name : undefined;
   const status = text(guildId, options.enabled ? 'settings.welcome.enabled' : 'settings.welcome.disabled', {}, locale);
   const channel = channelName ? `#${channelName}` : channelId ?? text(guildId, 'settings.channel.none', {}, locale);
@@ -275,7 +275,7 @@ function translationPanel(
 
 function ticketSettingsPanel(guildId: string, guild: Guild) {
   const locale = settingsStore.getLocale(guildId);
-  const roleId = settingsStore.getValueOrFallback(guildId, 'tickets.support-role-id', config.ticketSupportRoleId);
+  const roleId = settingsStore.getValue(guildId, 'tickets.support-role-id') ?? null;
   const roleName = roleId ? guild.roles.cache.get(roleId)?.name ?? `<@&${roleId}>` : text(guildId, 'settings.channel.none', {}, locale);
   const roleMenu = new RoleSelectMenuBuilder()
     .setCustomId(ticketRoleId)
@@ -300,7 +300,7 @@ function ticketSettingsPanel(guildId: string, guild: Guild) {
 
 function moderationSettingsPanel(guildId: string, guild: Guild) {
   const locale = settingsStore.getLocale(guildId);
-  const channelId = settingsStore.getValueOrFallback(guildId, 'moderation.log-channel-id', config.modLogChannelId);
+  const channelId = settingsStore.getValue(guildId, 'moderation.log-channel-id') ?? null;
   const channelName = channelId ? guild.channels.cache.get(channelId)?.name : undefined;
   const channel = channelName ? `#${channelName}` : channelId ?? text(guildId, 'settings.channel.none', {}, locale);
   const channelMenu = new ChannelSelectMenuBuilder()

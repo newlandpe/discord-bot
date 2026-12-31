@@ -11,7 +11,7 @@ export function registerWelcome(client: Client): void {
       const options = settingsStore.getMessageOptions(member.guild.id, 'welcome');
       if (!options.enabled) return;
 
-      const channelId = options.channelId ?? config.welcomeChannelId;
+      const channelId = options.channelId;
       if (!channelId) return;
       const channel = await member.guild.channels.fetch(channelId);
       if (!channel?.isSendable()) return;
