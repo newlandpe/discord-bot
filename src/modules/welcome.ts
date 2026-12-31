@@ -1,15 +1,27 @@
 import { Client, Events } from 'discord.js';
 import { config } from '../config.js';
+import { renderMessage } from '../i18n/render.js';
+import { settingsStore } from '../settings/store.js';
 
 export function registerWelcome(client: Client): void {
   client.on(Events.GuildMemberAdd, async (member) => {
     if (member.guild.id !== config.guildId || member.user.bot) return;
 
     try {
-      const channel = await member.guild.channels.fetch(config.welcomeChannelId);
+      const options = settingsStore.getMessageOptions(member.guild.id, 'welcome');
+      if (!options.enabled) return;
+
+      const channelId = options.channelId ?? config.welcomeChannelId;
+      if (!channelId) return;
+      const channel = await member.guild.channels.fetch(channelId);
       if (!channel?.isSendable()) return;
       await channel.send({
-        content: `👋 Вітаємо на сервері, ${member}!`,
+        ...renderMessage(member.guild.id, 'welcome.message', {
+          mention: `<@${member.id}>`,
+          user: member.user.username,
+          server: member.guild.name,
+          member_count: member.guild.memberCount,
+        }),
         allowedMentions: { users: [member.id] },
       });
     } catch (error) {
