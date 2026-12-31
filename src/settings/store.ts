@@ -58,6 +58,12 @@ export class SettingsStore {
         embed_json TEXT,
         PRIMARY KEY (guild_id, message_key, locale)
       );
+      CREATE TABLE IF NOT EXISTS guild_values (
+        guild_id TEXT NOT NULL,
+        setting_key TEXT NOT NULL,
+        value TEXT,
+        PRIMARY KEY (guild_id, setting_key)
+      );
     `);
   }
 
@@ -73,6 +79,20 @@ export class SettingsStore {
       .prepare(`INSERT INTO guild_settings (guild_id, locale) VALUES (?, ?)
         ON CONFLICT(guild_id) DO UPDATE SET locale = excluded.locale`)
       .run(guildId, locale);
+  }
+
+  getValue(guildId: string, key: string): string | null | undefined {
+    const row = this.db
+      .prepare('SELECT value FROM guild_values WHERE guild_id = ? AND setting_key = ?')
+      .get(guildId, key) as { value: string | null } | undefined;
+    return row?.value;
+  }
+
+  setValue(guildId: string, key: string, value: string | null): void {
+    this.db
+      .prepare(`INSERT INTO guild_values (guild_id, setting_key, value) VALUES (?, ?, ?)
+        ON CONFLICT(guild_id, setting_key) DO UPDATE SET value = excluded.value`)
+      .run(guildId, key, value);
   }
 
   getMessageOptions(guildId: string, key: string): MessageOptions {
