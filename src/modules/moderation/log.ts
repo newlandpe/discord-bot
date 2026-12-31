@@ -2,6 +2,7 @@ import { EmbedBuilder, Guild, User } from 'discord.js';
 import { config } from '../../config.js';
 import { text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
+import { getGuildTheme } from '../../settings/theme.js';
 
 export async function logAction(
   guild: Guild,
@@ -19,6 +20,7 @@ export async function logAction(
     if (!channel?.isSendable()) return;
     const embed = new EmbedBuilder()
       .setTitle(text(guild.id, `moderation.log.${actionKey}`, variables))
+      .setColor(getGuildTheme(guild.id).accentColor)
       .addFields(
         { name: text(guild.id, 'moderation.log.moderator'), value: `${moderator}`, inline: true },
         { name: text(guild.id, 'moderation.log.target'), value: target, inline: true },

@@ -3,6 +3,7 @@ import type { MessageCreateOptions } from 'discord.js';
 import { messageCatalogs } from './catalog.js';
 import { settingsStore } from '../settings/store.js';
 import type { EmbedTemplate, Locale } from '../settings/store.js';
+import { getGuildTheme } from '../settings/theme.js';
 
 export type MessageVariables = Record<string, string | number>;
 
@@ -22,11 +23,12 @@ function interpolate(value: string, variables: MessageVariables): string {
   );
 }
 
-function renderEmbed(template: EmbedTemplate, variables: MessageVariables): EmbedBuilder {
+function renderEmbed(template: EmbedTemplate, variables: MessageVariables, guildId: string): EmbedBuilder {
+  const theme = getGuildTheme(guildId);
   const embed = new EmbedBuilder();
   if (template.title !== undefined) embed.setTitle(interpolate(template.title, variables));
   if (template.description !== undefined) embed.setDescription(interpolate(template.description, variables));
-  if (template.color !== undefined) embed.setColor(template.color);
+  embed.setColor(template.color ?? theme.accentColor);
   if (template.url !== undefined) embed.setURL(interpolate(template.url, variables));
   if (template.author?.name) {
     embed.setAuthor({
@@ -39,6 +41,11 @@ function renderEmbed(template: EmbedTemplate, variables: MessageVariables): Embe
     embed.setFooter({
       text: interpolate(template.footer.text, variables),
       ...(template.footer.iconUrl ? { iconURL: interpolate(template.footer.iconUrl, variables) } : {}),
+    });
+  } else if (theme.footerText) {
+    embed.setFooter({
+      text: interpolate(theme.footerText, variables),
+      ...(theme.footerIconUrl ? { iconURL: interpolate(theme.footerIconUrl, variables) } : {}),
     });
   }
   if (template.thumbnailUrl) embed.setThumbnail(interpolate(template.thumbnailUrl, variables));
@@ -79,7 +86,7 @@ export function renderMessage(
   const embedTemplate = override?.embedConfigured ? override.embed : definition?.embed;
   return {
     ...(content === undefined ? {} : { content: interpolate(content, variables) }),
-    ...(embedTemplate ? { embeds: [renderEmbed(embedTemplate, variables)] } : {}),
+    ...(embedTemplate ? { embeds: [renderEmbed(embedTemplate, variables, guildId)] } : {}),
     allowedMentions: { parse: [] },
   };
 }
