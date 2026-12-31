@@ -13,9 +13,9 @@ A custom server bot for welcoming new members, moderation, and support tickets. 
 
 Run `/settings` as a member with the Manage Server permission. The private settings panel lets you choose the server language (Ukrainian or English), set the welcome channel, and configure the support role and moderation log channel. Changes are stored in `data/bot.sqlite` and survive restarts.
 
-The welcome message supports custom text and a complete embed: title, description, color, links, images, author, footer, and fields. The same accent color and footer can be applied to embeds across the bot. The message editor lets you customize or restore the built-in text for each supported language; slash command descriptions refresh when translations change.
+The welcome message supports custom text and a complete embed: title, description, color, links, images, author, footer, and fields. The message editor can also configure embeds for ticket messages, moderation responses, and the moderation log. A shared accent color and footer keep those embeds consistent. You can customize or restore built-in text and embeds for Ukrainian and English; slash command descriptions refresh when translations change.
 
-`WELCOME_CHANNEL_ID`, `MOD_LOG_CHANNEL_ID`, and `TICKET_SUPPORT_ROLE_ID` are optional startup fallbacks. Values explicitly saved through `/settings` take precedence over them. The welcome message supports `{mention}`, `{user}`, `{server}`, and `{member_count}` placeholders.
+`WELCOME_CHANNEL_ID`, `MOD_LOG_CHANNEL_ID`, and `TICKET_SUPPORT_ROLE_ID` are optional startup fallbacks. Values explicitly saved through `/settings` take precedence over them. Welcome templates support `{mention}`, `{user}`, `{server}`, and `{member_count}`. Ticket and moderation templates also support values such as `{thread}`, `{supportRole}`, `{duration}`, `{count}`, `{id}`, `{reason}`, `{moderator}`, and `{target}`.
 
 ## Tickets
 
