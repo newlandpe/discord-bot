@@ -1,6 +1,7 @@
 import { EmbedBuilder, Guild, User } from 'discord.js';
 import { config } from '../../config.js';
 import { text } from '../../i18n/render.js';
+import { settingsStore } from '../../settings/store.js';
 
 export async function logAction(
   guild: Guild,
@@ -10,10 +11,11 @@ export async function logAction(
   reason?: string,
   variables: Record<string, string | number> = {},
 ): Promise<void> {
-  if (!config.modLogChannelId) return;
+  const channelId = settingsStore.getValueOrFallback(guild.id, 'moderation.log-channel-id', config.modLogChannelId);
+  if (!channelId) return;
 
   try {
-    const channel = await guild.channels.fetch(config.modLogChannelId);
+    const channel = await guild.channels.fetch(channelId);
     if (!channel?.isSendable()) return;
     const embed = new EmbedBuilder()
       .setTitle(text(guild.id, `moderation.log.${actionKey}`, variables))

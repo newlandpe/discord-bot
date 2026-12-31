@@ -1,6 +1,7 @@
 import { ButtonInteraction, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { config } from '../../config.js';
 import { text } from '../../i18n/render.js';
+import { settingsStore } from '../../settings/store.js';
 import { logAction } from '../moderation/log.js';
 import { isTicketOf } from './name.js';
 
@@ -8,9 +9,10 @@ export async function closeTicket(interaction: ButtonInteraction<'cached'>): Pro
   const { channel, member, user } = interaction;
   if (!channel?.isThread()) return;
 
+  const supportRoleId = settingsStore.getValueOrFallback(interaction.guildId, 'tickets.support-role-id', config.ticketSupportRoleId);
   const allowed =
     isTicketOf(channel.name, user.id) ||
-    (config.ticketSupportRoleId !== null && member.roles.cache.has(config.ticketSupportRoleId)) ||
+    (supportRoleId !== null && member.roles.cache.has(supportRoleId)) ||
     interaction.memberPermissions.has(PermissionFlagsBits.ManageThreads);
   if (!allowed) {
     await interaction.reply({

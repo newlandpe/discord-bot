@@ -10,6 +10,7 @@ import {
   MessageFlags,
   ModalBuilder,
   PermissionFlagsBits,
+  RoleSelectMenuBuilder,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
   TextInputBuilder,
@@ -33,6 +34,10 @@ const welcomePreviewId = 'settings:welcome:preview';
 const welcomeEmbedMainId = 'settings:welcome:embed:main';
 const welcomeEmbedDetailsId = 'settings:welcome:embed:details';
 const welcomeEmbedFieldsId = 'settings:welcome:embed:fields';
+const ticketRoleId = 'settings:tickets:role';
+const ticketRoleClearId = 'settings:tickets:role:clear';
+const moderationChannelId = 'settings:moderation:channel';
+const moderationChannelClearId = 'settings:moderation:channel:clear';
 const translationLocalePrefix = 'settings:translations:locale:';
 const translationCategoryPrefix = 'settings:translations:category:';
 const translationMessagePrefix = 'settings:translations:message:';
@@ -67,6 +72,8 @@ function homePanel(guildId: string) {
     .addOptions(
       { label: text(guildId, 'settings.section.language', {}, locale), value: 'language' },
       { label: text(guildId, 'settings.section.welcome', {}, locale), value: 'welcome' },
+      { label: text(guildId, 'settings.section.tickets', {}, locale), value: 'tickets' },
+      { label: text(guildId, 'settings.section.moderation', {}, locale), value: 'moderation' },
       { label: text(guildId, 'settings.section.translations', {}, locale), value: 'translations' },
     );
   return {
@@ -222,6 +229,57 @@ function translationPanel(
   };
 }
 
+function ticketSettingsPanel(guildId: string, guild: Guild) {
+  const locale = settingsStore.getLocale(guildId);
+  const roleId = settingsStore.getValueOrFallback(guildId, 'tickets.support-role-id', config.ticketSupportRoleId);
+  const roleName = roleId ? guild.roles.cache.get(roleId)?.name ?? `<@&${roleId}>` : text(guildId, 'settings.channel.none', {}, locale);
+  const roleMenu = new RoleSelectMenuBuilder()
+    .setCustomId(ticketRoleId)
+    .setPlaceholder(text(guildId, 'settings.tickets.role.prompt', {}, locale));
+  const clear = new ButtonBuilder()
+    .setCustomId(ticketRoleClearId)
+    .setLabel(text(guildId, 'settings.tickets.role.clear', {}, locale))
+    .setStyle(ButtonStyle.Secondary);
+  const back = new ButtonBuilder()
+    .setCustomId(homeId)
+    .setLabel(text(guildId, 'settings.back', {}, locale))
+    .setStyle(ButtonStyle.Secondary);
+  return {
+    content: text(guildId, 'settings.tickets.summary', { role: roleName }, locale),
+    components: [
+      new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(roleMenu),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(clear, back),
+    ],
+    allowedMentions: { parse: [] as const },
+  };
+}
+
+function moderationSettingsPanel(guildId: string, guild: Guild) {
+  const locale = settingsStore.getLocale(guildId);
+  const channelId = settingsStore.getValueOrFallback(guildId, 'moderation.log-channel-id', config.modLogChannelId);
+  const channelName = channelId ? guild.channels.cache.get(channelId)?.name : undefined;
+  const channel = channelName ? `#${channelName}` : channelId ?? text(guildId, 'settings.channel.none', {}, locale);
+  const channelMenu = new ChannelSelectMenuBuilder()
+    .setCustomId(moderationChannelId)
+    .setPlaceholder(text(guildId, 'settings.moderation.channel.prompt', {}, locale))
+    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+  const clear = new ButtonBuilder()
+    .setCustomId(moderationChannelClearId)
+    .setLabel(text(guildId, 'settings.moderation.channel.clear', {}, locale))
+    .setStyle(ButtonStyle.Secondary);
+  const back = new ButtonBuilder()
+    .setCustomId(homeId)
+    .setLabel(text(guildId, 'settings.back', {}, locale))
+    .setStyle(ButtonStyle.Secondary);
+  return {
+    content: text(guildId, 'settings.moderation.summary', { channel }, locale),
+    components: [
+      new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(clear, back),
+    ],
+  };
+}
+
 function translationEntryPanel(
   guildId: string,
   targetLocale: Locale,
@@ -284,6 +342,10 @@ export function registerSettings(client: Client): void {
             ? languagePanel(guildId)
             : section === 'welcome'
               ? welcomePanel(guildId, interaction.guild)
+              : section === 'tickets'
+                ? ticketSettingsPanel(guildId, interaction.guild)
+                : section === 'moderation'
+                  ? moderationSettingsPanel(guildId, interaction.guild)
               : translationPanel(guildId, settingsStore.getLocale(guildId));
           await interaction.update(panel);
           return;
@@ -323,10 +385,23 @@ export function registerSettings(client: Client): void {
         }
       }
 
-      if (interaction.isChannelSelectMenu() && interaction.customId === welcomeChannelId) {
-        const options = settingsStore.getMessageOptions(guildId, 'welcome');
-        settingsStore.setMessageOptions(guildId, 'welcome', { ...options, channelId: interaction.values[0] });
-        await interaction.update(welcomePanel(guildId, interaction.guild));
+      if (interaction.isChannelSelectMenu()) {
+        if (interaction.customId === welcomeChannelId) {
+          const options = settingsStore.getMessageOptions(guildId, 'welcome');
+          settingsStore.setMessageOptions(guildId, 'welcome', { ...options, channelId: interaction.values[0] });
+          await interaction.update(welcomePanel(guildId, interaction.guild));
+          return;
+        }
+        if (interaction.customId === moderationChannelId) {
+          settingsStore.setValue(guildId, 'moderation.log-channel-id', interaction.values[0]);
+          await interaction.update(moderationSettingsPanel(guildId, interaction.guild));
+          return;
+        }
+      }
+
+      if (interaction.isRoleSelectMenu() && interaction.customId === ticketRoleId) {
+        settingsStore.setValue(guildId, 'tickets.support-role-id', interaction.values[0]);
+        await interaction.update(ticketSettingsPanel(guildId, interaction.guild));
         return;
       }
 
@@ -339,6 +414,16 @@ export function registerSettings(client: Client): void {
           const options = settingsStore.getMessageOptions(guildId, 'welcome');
           settingsStore.setMessageOptions(guildId, 'welcome', { ...options, enabled: !options.enabled });
           await interaction.update(welcomePanel(guildId, interaction.guild));
+          return;
+        }
+        if (interaction.customId === ticketRoleClearId) {
+          settingsStore.setValue(guildId, 'tickets.support-role-id', null);
+          await interaction.update(ticketSettingsPanel(guildId, interaction.guild));
+          return;
+        }
+        if (interaction.customId === moderationChannelClearId) {
+          settingsStore.setValue(guildId, 'moderation.log-channel-id', null);
+          await interaction.update(moderationSettingsPanel(guildId, interaction.guild));
           return;
         }
         if (interaction.customId === welcomeTextId) {

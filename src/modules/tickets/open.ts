@@ -4,6 +4,7 @@ import {
 } from 'discord.js';
 import { config } from '../../config.js';
 import { text } from '../../i18n/render.js';
+import { settingsStore } from '../../settings/store.js';
 import { isTicketOf, ticketName } from './name.js';
 
 export const closeTicketId = 'ticket:close';
@@ -14,7 +15,7 @@ const pending = new Set<string>();
 export async function openTicket(interaction: ButtonInteraction<'cached'>): Promise<void> {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const { channel, user } = interaction;
-  const roleId = config.ticketSupportRoleId;
+  const roleId = settingsStore.getValueOrFallback(interaction.guildId, 'tickets.support-role-id', config.ticketSupportRoleId);
   if (!roleId || channel?.type !== ChannelType.GuildText) {
     await interaction.editReply(text(interaction.guildId, 'ticket.unconfigured'));
     return;
