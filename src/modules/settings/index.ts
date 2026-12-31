@@ -23,10 +23,14 @@ import { messageCatalogs } from '../../i18n/catalog.js';
 import { renderMessage, text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
 import type { EmbedTemplate, Locale } from '../../settings/store.js';
+import { getGuildTheme } from '../../settings/theme.js';
 
 const homeId = 'settings:home';
 const sectionId = 'settings:section';
 const localeId = 'settings:locale';
+const themeOpenId = 'settings:theme:open';
+const themeEditId = 'settings:theme:edit';
+const themeResetId = 'settings:theme:reset';
 const welcomeChannelId = 'settings:welcome:channel';
 const welcomeToggleId = 'settings:welcome:toggle';
 const welcomeTextId = 'settings:welcome:text';
@@ -95,12 +99,42 @@ function languagePanel(guildId: string, updated = false) {
     .setCustomId(homeId)
     .setLabel(text(guildId, 'settings.back', {}, locale))
     .setStyle(ButtonStyle.Secondary);
+  const theme = new ButtonBuilder()
+    .setCustomId(themeOpenId)
+    .setLabel(text(guildId, 'settings.section.theme', {}, locale))
+    .setStyle(ButtonStyle.Primary);
   return {
     content: text(guildId, updated ? 'settings.language.updated' : 'settings.language.prompt', {}, locale),
     components: [
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(back),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(theme, back),
     ],
+  };
+}
+
+function themePanel(guildId: string, resetDone = false) {
+  const locale = settingsStore.getLocale(guildId);
+  const theme = getGuildTheme(guildId);
+  const color = `#${theme.accentColor.toString(16).padStart(6, '0').toUpperCase()}`;
+  const footer = theme.footerText ?? text(guildId, 'settings.channel.none', {}, locale);
+  const edit = new ButtonBuilder()
+    .setCustomId(themeEditId)
+    .setLabel(text(guildId, 'settings.theme.edit', {}, locale))
+    .setStyle(ButtonStyle.Primary);
+  const reset = new ButtonBuilder()
+    .setCustomId(themeResetId)
+    .setLabel(text(guildId, 'settings.theme.reset', {}, locale))
+    .setStyle(ButtonStyle.Secondary);
+  const back = new ButtonBuilder()
+    .setCustomId(homeId)
+    .setLabel(text(guildId, 'settings.back', {}, locale))
+    .setStyle(ButtonStyle.Secondary);
+  return {
+    content: resetDone
+      ? text(guildId, 'settings.theme.reset-done', {}, locale)
+      : text(guildId, 'settings.theme.summary', { color, footer }, locale),
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(edit, reset, back)],
+    allowedMentions: { parse: [] as const },
   };
 }
 
@@ -416,6 +450,21 @@ export function registerSettings(client: Client): void {
           await interaction.update(welcomePanel(guildId, interaction.guild));
           return;
         }
+        if (interaction.customId === themeOpenId) {
+          await interaction.update(themePanel(guildId));
+          return;
+        }
+        if (interaction.customId === themeResetId) {
+          settingsStore.setValue(guildId, 'theme.accent-color', null);
+          settingsStore.setValue(guildId, 'theme.footer-text', null);
+          settingsStore.setValue(guildId, 'theme.footer-icon-url', null);
+          await interaction.update(themePanel(guildId, true));
+          return;
+        }
+        if (interaction.customId === themeEditId) {
+          await interaction.showModal(themeModal(guildId));
+          return;
+        }
         if (interaction.customId === ticketRoleClearId) {
           settingsStore.setValue(guildId, 'tickets.support-role-id', null);
           await interaction.update(ticketSettingsPanel(guildId, interaction.guild));
@@ -528,6 +577,26 @@ export function registerSettings(client: Client): void {
           content: text(guildId, 'settings.saved', {}, locale),
           flags: MessageFlags.Ephemeral,
         });
+        return;
+      }
+
+      if (interaction.isModalSubmit() && interaction.customId === `${themeEditId}:modal`) {
+        const locale = settingsStore.getLocale(guildId);
+        const color = optionalValue(interaction.fields.getTextInputValue('color'));
+        const footer = optionalValue(interaction.fields.getTextInputValue('footer'));
+        const footerIcon = optionalValue(interaction.fields.getTextInputValue('footer-icon'));
+        if (color && !/^#[0-9a-f]{6}$/i.test(color)) {
+          await interaction.reply({ content: text(guildId, 'settings.invalid-color', {}, locale), flags: MessageFlags.Ephemeral });
+          return;
+        }
+        if (!isHttpUrlOrEmpty(footerIcon)) {
+          await interaction.reply({ content: text(guildId, 'settings.invalid-url', {}, locale), flags: MessageFlags.Ephemeral });
+          return;
+        }
+        settingsStore.setValue(guildId, 'theme.accent-color', color ?? null);
+        settingsStore.setValue(guildId, 'theme.footer-text', footer ?? null);
+        settingsStore.setValue(guildId, 'theme.footer-icon-url', footerIcon ?? null);
+        await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -660,6 +729,34 @@ function embedMainModal(guildId: string): ModalBuilder {
       new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput('color', text(guildId, 'settings.embed-main.color', {}, locale), embed.color === undefined ? undefined : `#${embed.color.toString(16).padStart(6, '0')}`, 7)),
       new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput('url', text(guildId, 'settings.embed-main.url', {}, locale), embed.url, 512)),
       new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput('image', text(guildId, 'settings.embed-main.image', {}, locale), embed.imageUrl, 512)),
+    );
+}
+
+function themeModal(guildId: string): ModalBuilder {
+  const locale = settingsStore.getLocale(guildId);
+  const theme = getGuildTheme(guildId);
+  return new ModalBuilder()
+    .setCustomId(`${themeEditId}:modal`)
+    .setTitle(text(guildId, 'settings.theme.modal-title', {}, locale))
+    .addComponents(
+      new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput(
+        'color',
+        text(guildId, 'settings.theme.color', {}, locale),
+        `#${theme.accentColor.toString(16).padStart(6, '0').toUpperCase()}`,
+        7,
+      )),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput(
+        'footer',
+        text(guildId, 'settings.theme.footer', {}, locale),
+        theme.footerText ?? undefined,
+        2048,
+      )),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(modalInput(
+        'footer-icon',
+        text(guildId, 'settings.theme.footer-icon', {}, locale),
+        theme.footerIconUrl ?? undefined,
+        512,
+      )),
     );
 }
 
