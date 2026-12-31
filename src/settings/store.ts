@@ -8,6 +8,7 @@ export interface EmbedTemplate {
   title?: string;
   description?: string;
   color?: number;
+  url?: string;
   author?: { name?: string; url?: string; iconUrl?: string };
   footer?: { text?: string; iconUrl?: string };
   thumbnailUrl?: string;
@@ -18,6 +19,7 @@ export interface EmbedTemplate {
 export interface MessageTranslation {
   content: string | null;
   embed: EmbedTemplate | null;
+  embedConfigured?: boolean;
 }
 
 export interface MessageOptions {
@@ -99,7 +101,7 @@ export class SettingsStore {
         embed = null;
       }
     }
-    return { content: row.content, embed };
+    return { content: row.content, embed, embedConfigured: row.embed_json !== null };
   }
 
   setTranslation(guildId: string, key: string, locale: Locale, translation: MessageTranslation): void {
@@ -109,7 +111,13 @@ export class SettingsStore {
         ON CONFLICT(guild_id, message_key, locale) DO UPDATE SET
           content = excluded.content,
           embed_json = excluded.embed_json`)
-      .run(guildId, key, locale, translation.content, translation.embed ? JSON.stringify(translation.embed) : null);
+      .run(
+        guildId,
+        key,
+        locale,
+        translation.content,
+        translation.embed === undefined ? null : JSON.stringify(translation.embed),
+      );
   }
 }
 
