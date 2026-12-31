@@ -162,6 +162,7 @@ const en = {
   'settings.saved': { content: 'Settings saved.' },
   'settings.invalid-color': { content: 'Enter a color in #RRGGBB format, or leave it empty.' },
   'settings.invalid-fields': { content: 'Fields must be a JSON array with up to 25 objects containing a name and value.' },
+  'settings.embed-too-long': { content: 'The combined embed text exceeds Discord’s 6,000-character limit.' },
   'settings.preview-empty': { content: 'Add message text or an embed before previewing this message.' },
 } satisfies Record<string, MessageDefinition>;
 
@@ -322,6 +323,7 @@ const uk: Record<keyof typeof en, MessageDefinition> = {
   'settings.saved': { content: 'Налаштування збережено.' },
   'settings.invalid-color': { content: 'Введіть колір у форматі #RRGGBB або залиште поле порожнім.' },
   'settings.invalid-fields': { content: 'Поля мають бути JSON-масивом максимум із 25 об’єктів із name та value.' },
+  'settings.embed-too-long': { content: 'Загальний текст embed перевищує ліміт Discord у 6 000 символів.' },
   'settings.preview-empty': { content: 'Додайте текст або embed, перш ніж переглядати повідомлення.' },
 };
 

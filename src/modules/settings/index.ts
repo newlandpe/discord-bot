@@ -752,6 +752,10 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         setOptional(embed, 'imageUrl', imageUrl);
         if (colorValue) embed.color = Number.parseInt(colorValue.slice(1), 16);
         else delete embed.color;
+        if (!isValidEmbed(embed)) {
+          await interaction.reply({ content: text(guildId, 'settings.embed-too-long', {}, locale), flags: MessageFlags.Ephemeral });
+          return;
+        }
         saveMessageEmbed(guildId, key, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
@@ -782,6 +786,10 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         setOptional(footer, 'iconUrl', footerIconUrl);
         if (Object.values(footer).some(Boolean)) embed.footer = footer;
         else delete embed.footer;
+        if (!isValidEmbed(embed)) {
+          await interaction.reply({ content: text(guildId, 'settings.embed-too-long', {}, locale), flags: MessageFlags.Ephemeral });
+          return;
+        }
         saveMessageEmbed(guildId, key, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
@@ -810,6 +818,10 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         if (fields.length) embed.fields = fields;
         else delete embed.fields;
         setOptional(embed, 'thumbnailUrl', thumbnailUrl);
+        if (!isValidEmbed(embed)) {
+          await interaction.reply({ content: text(guildId, 'settings.embed-too-long', {}, locale), flags: MessageFlags.Ephemeral });
+          return;
+        }
         saveMessageEmbed(guildId, key, locale, embed);
         await interaction.reply({ content: text(guildId, 'settings.saved', {}, locale), flags: MessageFlags.Ephemeral });
         return;
@@ -978,6 +990,15 @@ function isEmbedFields(value: unknown): value is NonNullable<EmbedTemplate['fiel
     'value' in field && typeof field.value === 'string' && field.value.length > 0 && field.value.length <= 1024 &&
     (!('inline' in field) || typeof field.inline === 'boolean'),
   );
+}
+
+function isValidEmbed(embed: EmbedTemplate): boolean {
+  const textLength = (embed.title?.length ?? 0) +
+    (embed.description?.length ?? 0) +
+    (embed.author?.name?.length ?? 0) +
+    (embed.footer?.text?.length ?? 0) +
+    (embed.fields?.reduce((sum, field) => sum + field.name.length + field.value.length, 0) ?? 0);
+  return textLength <= 6000;
 }
 
 function guildIdFor(interaction: { guildId: string | null }): string {
