@@ -10,7 +10,7 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBit
 
 async function syncGuildCommands(): Promise<void> {
   const guild = await client.guilds.fetch(config.guildId);
-  await guild.commands.set(commands.map((command) => command.data.toJSON()));
+  await guild.commands.set(commands.map((command) => command.dataFor(guild.id).toJSON()));
 }
 
 client.once(Events.ClientReady, async (ready) => {
@@ -20,7 +20,7 @@ client.once(Events.ClientReady, async (ready) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;
-  const command = commands.find((item) => item.data.name === interaction.commandName);
+  const command = commands.find((item) => item.dataFor(interaction.guildId).name === interaction.commandName);
   if (!command) return;
 
   try {

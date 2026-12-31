@@ -1,20 +1,19 @@
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
-import { config } from '../../config.js';
 import { localizedDescription, renderMessage } from '../../i18n/render.js';
 import { logAction } from './log.js';
 
 export const clear: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('clear')
-    .setDescription(localizedDescription(config.guildId, 'moderation.clear.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.clear.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'moderation.clear.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.clear.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .addIntegerOption((o) => o.setName('count')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.count').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.count').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.count').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.count').localizations)
       .setRequired(true)
       .setMinValue(1)
       .setMaxValue(100));

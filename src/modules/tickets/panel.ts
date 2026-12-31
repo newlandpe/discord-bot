@@ -3,17 +3,16 @@ import {
   MessageFlags, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import type { Command } from '../../core/command.js';
-import { config } from '../../config.js';
 import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
 
 export const openTicketId = 'ticket:open';
 
 export const ticketPanel: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('ticket-panel')
-    .setDescription(localizedDescription(config.guildId, 'ticket.panel.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'ticket.panel.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'ticket.panel.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'ticket.panel.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
   },

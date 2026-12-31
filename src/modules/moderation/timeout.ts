@@ -1,30 +1,29 @@
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
-import { config } from '../../config.js';
 import { localizedDescription, renderMessage } from '../../i18n/render.js';
 import { parseDuration } from './duration.js';
 import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 
 export const timeout: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('timeout')
-    .setDescription(localizedDescription(config.guildId, 'moderation.timeout.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.timeout.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'moderation.timeout.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.timeout.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption((o) => o.setName('user')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.user').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.user').localizations)
       .setRequired(true))
     .addStringOption((o) => o.setName('duration')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.duration').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.duration').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.duration').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.duration').localizations)
       .setRequired(true))
     .addStringOption((o) => o.setName('reason')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.reason').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.reason').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.reason').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.reason').localizations)
       .setMaxLength(400));
   },
   async execute(interaction) {
@@ -48,16 +47,16 @@ export const timeout: Command = {
 };
 
 export const untimeout: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('untimeout')
-    .setDescription(localizedDescription(config.guildId, 'moderation.untimeout.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.untimeout.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'moderation.untimeout.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.untimeout.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption((o) => o.setName('user')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.user').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.user').localizations)
       .setRequired(true));
   },
   async execute(interaction) {

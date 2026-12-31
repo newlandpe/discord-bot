@@ -18,7 +18,6 @@ import {
 } from 'discord.js';
 import type { Guild, MessageActionRowComponentBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
-import { config } from '../../config.js';
 import { messageCatalogs } from '../../i18n/catalog.js';
 import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
 import { settingsStore } from '../../settings/store.js';
@@ -62,11 +61,11 @@ const translationCategories = ['common', 'welcome', 'ticket', 'moderation', 'set
 type TranslationCategory = (typeof translationCategories)[number];
 
 export const settingsCommand: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('settings')
-    .setDescription(localizedDescription(config.guildId, 'settings.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'settings.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'settings.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'settings.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
   },
@@ -412,14 +411,14 @@ function translationTextLimit(key: string): number {
   return key.endsWith('.command-description') || key.startsWith('moderation.option.') ? 100 : 2000;
 }
 
-export function registerSettings(client: Client, refreshCommands: () => Promise<void>): void {
+export function registerSettings(client: Client, refreshCommands: (guildId: string) => Promise<void>): void {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inCachedGuild() || !('customId' in interaction)) return;
     if (!interaction.customId.startsWith('settings:')) return;
 
     if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
       await interaction.reply({
-        content: text(guildIdFor(interaction), 'settings.permission-required'),
+        content: text(interaction.guildId, 'settings.permission-required'),
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -445,7 +444,7 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
         if (interaction.customId === localeId) {
           settingsStore.setLocale(guildId, interaction.values[0] as Locale);
           await interaction.deferUpdate();
-          await refreshCommands();
+          await refreshCommands(guildId);
           await interaction.editReply(languagePanel(guildId, true));
           return;
         }
@@ -619,7 +618,7 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
             ...(current?.embedConfigured ? { embed: current.embed } : {}),
           });
           await interaction.deferUpdate();
-          await refreshCommands();
+          await refreshCommands(guildId);
           await interaction.editReply(translationEntryPanel(guildId, targetLocale, category, Number(pageValue), key));
           return;
         }
@@ -845,7 +844,7 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           ...(current?.embedConfigured ? { embed: current.embed } : {}),
         });
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        await refreshCommands();
+        await refreshCommands(guildId);
         await interaction.editReply(text(guildId, 'settings.saved'));
       }
     } catch (error) {
@@ -999,8 +998,4 @@ function isValidEmbed(embed: EmbedTemplate): boolean {
     (embed.footer?.text?.length ?? 0) +
     (embed.fields?.reduce((sum, field) => sum + field.name.length + field.value.length, 0) ?? 0);
   return textLength <= 6000;
-}
-
-function guildIdFor(interaction: { guildId: string | null }): string {
-  return interaction.guildId ?? config.guildId;
 }

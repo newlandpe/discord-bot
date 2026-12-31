@@ -1,7 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
-import { config } from '../../config.js';
 import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
 import { canModerate } from './guard.js';
 import { logAction } from './log.js';
@@ -11,20 +10,20 @@ mkdirSync('data', { recursive: true });
 const store = new WarningStore('data/bot.sqlite');
 
 export const warn: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('warn')
-    .setDescription(localizedDescription(config.guildId, 'moderation.warn.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.warn.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'moderation.warn.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.warn.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption((o) => o.setName('user')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.user').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.user').localizations)
       .setRequired(true))
     .addStringOption((o) => o.setName('reason')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.reason').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.reason').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.reason').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.reason').localizations)
       .setRequired(true)
       .setMaxLength(300));
   },
@@ -43,16 +42,16 @@ export const warn: Command = {
 };
 
 export const warnings: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('warnings')
-    .setDescription(localizedDescription(config.guildId, 'moderation.warnings.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.warnings.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'moderation.warnings.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.warnings.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption((o) => o.setName('user')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.user').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.user').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.user').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.user').localizations)
       .setRequired(true));
   },
   async execute(interaction) {
@@ -76,16 +75,16 @@ export const warnings: Command = {
 };
 
 export const unwarn: Command = {
-  get data() {
+  dataFor(guildId: string) {
     return new SlashCommandBuilder()
     .setName('unwarn')
-    .setDescription(localizedDescription(config.guildId, 'moderation.unwarn.command-description').value)
-    .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.unwarn.command-description').localizations)
+    .setDescription(localizedDescription(guildId, 'moderation.unwarn.command-description').value)
+    .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.unwarn.command-description').localizations)
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addIntegerOption((o) => o.setName('id')
-      .setDescription(localizedDescription(config.guildId, 'moderation.option.warning-id').value)
-      .setDescriptionLocalizations(localizedDescription(config.guildId, 'moderation.option.warning-id').localizations)
+      .setDescription(localizedDescription(guildId, 'moderation.option.warning-id').value)
+      .setDescriptionLocalizations(localizedDescription(guildId, 'moderation.option.warning-id').localizations)
       .setRequired(true));
   },
   async execute(interaction) {
