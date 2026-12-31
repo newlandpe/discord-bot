@@ -59,7 +59,12 @@ export const warnings: Command = {
     const user = interaction.options.getUser('user', true);
     const lines = store
       .list(user.id)
-      .map((w) => `#${w.id} <t:${Math.floor(w.createdAt / 1000)}:d> <@${w.moderatorId}>: ${w.reason}`);
+      .map((w) => text(interaction.guildId, 'moderation.warnings.item', {
+        id: w.id,
+        date: `<t:${Math.floor(w.createdAt / 1000)}:d>`,
+        moderator: `<@${w.moderatorId}>`,
+        reason: w.reason,
+      }));
     await interaction.reply({
       content: lines.join('\n').slice(0, 2000) || text(interaction.guildId, 'moderation.warnings.empty'),
       flags: MessageFlags.Ephemeral,
