@@ -1,23 +1,23 @@
 # discord-bot
 
-Власний бот сервера: привітання новачків, модерація та звернення. Потрібен Node.js 22.13 або новіший.
+A custom server bot for welcoming new members, moderation, and support tickets. Requires Node.js 22.13 or later.
 
-## Налаштування
+## Setup
 
-1. Створіть застосунок на <https://discord.com/developers/applications>, у розділі Bot увімкніть **Server Members Intent** і скопіюйте токен.
-2. Запросіть бота зі scope `bot` та `applications.commands` і правами: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Kick Members, Ban Members, Moderate Members.
-3. Поставте роль бота вище за ролі учасників, яких він має модерувати.
-4. Скопіюйте `.env.example` у `.env` і заповніть. `MOD_LOG_CHANNEL_ID` необов’язковий.
+1. Create an application at <https://discord.com/developers/applications>, enable **Server Members Intent** in the Bot section, and copy the token.
+2. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Kick Members, Ban Members, and Moderate Members.
+3. Move the bot's role above the roles of members it needs to moderate.
+4. Copy `.env.example` to `.env` and fill it in. `MOD_LOG_CHANNEL_ID` is optional.
 
-## Звернення
+## Tickets
 
-1. Вкажіть у `.env` `TICKET_SUPPORT_ROLE_ID`: роль, яка відповідає на звернення.
-2. Додайте боту права Create Private Threads, Send Messages in Threads і Manage Threads. Якщо роль підтримки не можна згадувати, потрібне ще Mention @everyone, @here, and All Roles.
-3. Виконайте `/ticket-panel` у текстовому каналі, який бачать усі учасники.
+1. Set `TICKET_SUPPORT_ROLE_ID` in `.env` to the role that handles tickets.
+2. Give the bot the Create Private Threads, Send Messages in Threads, and Manage Threads permissions. If the support role cannot be mentioned, also grant Mention @everyone, @here, and All Roles.
+3. Run `/ticket-panel` in a text channel visible to all members.
 
-Закрите звернення архівується й блокується, а переписка лишається в треді.
+Closed tickets are archived and locked, and their conversation remains in the thread.
 
-## Запуск
+## Run
 
 ```sh
 npm ci
@@ -25,10 +25,10 @@ npm run build
 npm start
 ```
 
-Тести: `npm test`.
+Run the tests with `npm test`.
 
-## Команди
+## Commands
 
 `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout`, `/clear`, `/warn`, `/warnings`, `/unwarn`, `/ticket-panel`
 
-Попередження зберігаються в `data/bot.sqlite`, тож цей файл варто включити в резервні копії. Історія з ProBot сюди не переноситься.
+Warnings are stored in `data/bot.sqlite`, so include this file in backups. Warning history from ProBot is not imported.
