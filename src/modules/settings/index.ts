@@ -356,6 +356,10 @@ function parseCategory(value: string | undefined): TranslationCategory | undefin
   return translationCategories.find((category) => category === value);
 }
 
+function translationTextLimit(key: string): number {
+  return key.endsWith('.command-description') || key.startsWith('moderation.option.') ? 100 : 2000;
+}
+
 export function registerSettings(client: Client, refreshCommands: () => Promise<void>): void {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inCachedGuild() || !('customId' in interaction)) return;
@@ -556,14 +560,23 @@ export function registerSettings(client: Client, refreshCommands: () => Promise<
           const [localeValue, , , key] = interaction.customId.slice(translationEditPrefix.length).split(':');
           if (!key) return;
           const targetLocale = localeValue as Locale;
+          const limit = translationTextLimit(key);
+          const currentText = text(guildId, key, {}, targetLocale);
+          if (currentText.length > limit) {
+            await interaction.reply({
+              content: text(guildId, 'settings.translation.too-long', { limit }),
+              flags: MessageFlags.Ephemeral,
+            });
+            return;
+          }
           const modal = new ModalBuilder()
             .setCustomId(`${translationModalPrefix}${targetLocale}:${key}`)
             .setTitle(text(guildId, 'settings.translation.modal-title'));
           const input = modalInput(
             'content',
             text(guildId, 'settings.translation.modal-label'),
-            text(guildId, key, {}, targetLocale),
-            2000,
+            currentText,
+            limit,
             TextInputStyle.Paragraph,
           ).setPlaceholder(text(guildId, 'settings.translation.modal-placeholder'));
           modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
