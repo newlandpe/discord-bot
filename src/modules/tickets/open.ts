@@ -3,6 +3,7 @@ import {
   MessageFlags, ThreadAutoArchiveDuration,
 } from 'discord.js';
 import { config } from '../../config.js';
+import { text } from '../../i18n/render.js';
 import { isTicketOf, ticketName } from './name.js';
 
 export const closeTicketId = 'ticket:close';
@@ -15,11 +16,11 @@ export async function openTicket(interaction: ButtonInteraction<'cached'>): Prom
   const { channel, user } = interaction;
   const roleId = config.ticketSupportRoleId;
   if (!roleId || channel?.type !== ChannelType.GuildText) {
-    await interaction.editReply('Звернення ще не налаштовані.');
+    await interaction.editReply(text(interaction.guildId, 'ticket.unconfigured'));
     return;
   }
   if (pending.has(user.id)) {
-    await interaction.editReply('Звернення вже створюється.');
+    await interaction.editReply(text(interaction.guildId, 'ticket.already-creating'));
     return;
   }
 
@@ -28,7 +29,7 @@ export async function openTicket(interaction: ButtonInteraction<'cached'>): Prom
     const { threads } = await channel.threads.fetchActive();
     const existing = threads.find((thread) => isTicketOf(thread.name, user.id));
     if (existing) {
-      await interaction.editReply(`У вас уже є відкрите звернення: ${existing}`);
+      await interaction.editReply(text(interaction.guildId, 'ticket.already-open', { thread: existing.toString() }));
       return;
     }
 
@@ -39,13 +40,20 @@ export async function openTicket(interaction: ButtonInteraction<'cached'>): Prom
       autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
     });
     await thread.members.add(user.id);
-    const button = new ButtonBuilder().setCustomId(closeTicketId).setLabel('Закрити').setEmoji('🔒').setStyle(ButtonStyle.Secondary);
+    const button = new ButtonBuilder()
+      .setCustomId(closeTicketId)
+      .setLabel(text(interaction.guildId, 'ticket.close.button'))
+      .setEmoji('🔒')
+      .setStyle(ButtonStyle.Secondary);
     await thread.send({
-      content: `${user}, опишіть ваше питання. <@&${roleId}> відповість тут.`,
+      content: text(interaction.guildId, 'ticket.thread.prompt', {
+        user: `<@${user.id}>`,
+        supportRole: roleId,
+      }),
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
       allowedMentions: { users: [user.id], roles: [roleId] },
     });
-    await interaction.editReply(`Звернення створено: ${thread}`);
+    await interaction.editReply(text(interaction.guildId, 'ticket.created', { thread: thread.toString() }));
   } finally {
     pending.delete(user.id);
   }

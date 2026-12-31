@@ -1,5 +1,6 @@
 import { ButtonInteraction, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { config } from '../../config.js';
+import { text } from '../../i18n/render.js';
 import { logAction } from '../moderation/log.js';
 import { isTicketOf } from './name.js';
 
@@ -12,11 +13,17 @@ export async function closeTicket(interaction: ButtonInteraction<'cached'>): Pro
     (config.ticketSupportRoleId !== null && member.roles.cache.has(config.ticketSupportRoleId)) ||
     interaction.memberPermissions.has(PermissionFlagsBits.ManageThreads);
   if (!allowed) {
-    await interaction.reply({ content: 'Ви не можете закрити це звернення.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({
+      content: text(interaction.guildId, 'ticket.close.denied'),
+      flags: MessageFlags.Ephemeral,
+    });
     return;
   }
 
-  await interaction.reply(`🔒 ${user} закриває звернення.`);
+  await interaction.reply({
+    content: text(interaction.guildId, 'ticket.close.announcement', { user: `<@${user.id}>` }),
+    allowedMentions: { users: [user.id] },
+  });
   await logAction(interaction.guild, 'Ticket closed', user, `${channel}`);
   await channel.edit({ locked: true, archived: true });
 }
