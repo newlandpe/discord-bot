@@ -145,9 +145,8 @@ function welcomePanel(guildId: string, guild: Guild) {
   const locale = settingsStore.getLocale(guildId);
   const options = settingsStore.getMessageOptions(guildId, 'welcome');
   const channelId = options.channelId;
-  const channelName = channelId ? guild.channels.cache.get(channelId)?.name : undefined;
   const status = text(guildId, options.enabled ? 'settings.welcome.enabled' : 'settings.welcome.disabled', {}, locale);
-  const channel = channelName ? `#${channelName}` : channelId ?? text(guildId, 'settings.channel.none', {}, locale);
+  const channel = channelId ? `<#${channelId}>` : text(guildId, 'settings.channel.none', {}, locale);
   const channelMenu = new ChannelSelectMenuBuilder()
     .setCustomId(welcomeChannelId)
     .setPlaceholder(text(guildId, 'settings.channel.prompt', {}, locale))
@@ -171,6 +170,7 @@ function welcomePanel(guildId: string, guild: Guild) {
       new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu),
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actions),
     ],
+    allowedMentions: { parse: [] as const },
   };
 }
 
@@ -275,8 +275,7 @@ function ticketSettingsPanel(guildId: string, guild: Guild) {
 function moderationSettingsPanel(guildId: string, guild: Guild) {
   const locale = settingsStore.getLocale(guildId);
   const channelId = settingsStore.getValue(guildId, 'moderation.log-channel-id') ?? null;
-  const channelName = channelId ? guild.channels.cache.get(channelId)?.name : undefined;
-  const channel = channelName ? `#${channelName}` : channelId ?? text(guildId, 'settings.channel.none', {}, locale);
+  const channel = channelId ? `<#${channelId}>` : text(guildId, 'settings.channel.none', {}, locale);
   const channelMenu = new ChannelSelectMenuBuilder()
     .setCustomId(moderationChannelId)
     .setPlaceholder(text(guildId, 'settings.moderation.channel.prompt', {}, locale))
@@ -291,6 +290,7 @@ function moderationSettingsPanel(guildId: string, guild: Guild) {
       new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu),
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actions),
     ],
+    allowedMentions: { parse: [] as const },
   };
 }
 
