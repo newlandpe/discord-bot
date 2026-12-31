@@ -6,6 +6,16 @@ import type { EmbedTemplate, Locale } from '../settings/store.js';
 
 export type MessageVariables = Record<string, string | number>;
 
+export function localizedDescription(guildId: string, key: string) {
+  return {
+    value: text(guildId, key),
+    localizations: {
+      'en-US': text(guildId, key, {}, 'en'),
+      uk: text(guildId, key, {}, 'uk'),
+    },
+  };
+}
+
 function interpolate(value: string, variables: MessageVariables): string {
   return value.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key: string) =>
     Object.hasOwn(variables, key) ? String(variables[key]) : match,

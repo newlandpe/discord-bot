@@ -1,18 +1,26 @@
 import { EmbedBuilder, Guild, User } from 'discord.js';
 import { config } from '../../config.js';
+import { text } from '../../i18n/render.js';
 
-export async function logAction(guild: Guild, action: string, moderator: User, target: string, reason?: string): Promise<void> {
+export async function logAction(
+  guild: Guild,
+  actionKey: string,
+  moderator: User,
+  target: string,
+  reason?: string,
+  variables: Record<string, string | number> = {},
+): Promise<void> {
   if (!config.modLogChannelId) return;
 
   try {
     const channel = await guild.channels.fetch(config.modLogChannelId);
     if (!channel?.isSendable()) return;
     const embed = new EmbedBuilder()
-      .setTitle(action)
+      .setTitle(text(guild.id, `moderation.log.${actionKey}`, variables))
       .addFields(
-        { name: 'Модератор', value: `${moderator}`, inline: true },
-        { name: 'Ціль', value: target, inline: true },
-        { name: 'Причина', value: reason ?? 'Не вказано' },
+        { name: text(guild.id, 'moderation.log.moderator'), value: `${moderator}`, inline: true },
+        { name: text(guild.id, 'moderation.log.target'), value: target, inline: true },
+        { name: text(guild.id, 'moderation.log.reason'), value: reason ?? text(guild.id, 'moderation.log.not-specified') },
       )
       .setTimestamp();
     await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });

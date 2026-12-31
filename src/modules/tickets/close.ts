@@ -24,6 +24,6 @@ export async function closeTicket(interaction: ButtonInteraction<'cached'>): Pro
     content: text(interaction.guildId, 'ticket.close.announcement', { user: `<@${user.id}>` }),
     allowedMentions: { users: [user.id] },
   });
-  await logAction(interaction.guild, 'Ticket closed', user, `${channel}`);
+  await logAction(interaction.guild, 'ticket-closed', user, `${channel}`);
   await channel.edit({ locked: true, archived: true });
 }
