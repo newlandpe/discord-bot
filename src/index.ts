@@ -1,4 +1,4 @@
-import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
+import { Client, DiscordAPIError, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { commands } from './commands.js';
 import { config } from './config.js';
 import { registerTickets } from './modules/tickets/index.js';
@@ -38,6 +38,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     await command.execute(interaction);
   } catch (error) {
+    if (error instanceof DiscordAPIError && error.code === 10062) {
+      console.error(`Command interaction ${interaction.commandName} expired after ${Date.now() - interaction.createdTimestamp} ms`);
+      return;
+    }
     console.error(error);
     const reply = { ...renderMessage(interaction.guildId, 'common.command-error'), flags: MessageFlags.Ephemeral } as const;
     await (interaction.replied || interaction.deferred

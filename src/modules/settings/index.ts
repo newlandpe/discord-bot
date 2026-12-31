@@ -3,6 +3,7 @@ import {
   ChannelSelectMenuBuilder,
   ChannelType,
   Client,
+  DiscordAPIError,
   Events,
   InteractionContextType,
   MessageFlags,
@@ -14,7 +15,12 @@ import {
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
-import type { Guild, MessageActionRowComponentBuilder } from 'discord.js';
+import type {
+  Guild,
+  InteractionEditReplyOptions,
+  MessageActionRowComponentBuilder,
+  MessageComponentInteraction,
+} from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { messageCatalogs } from '../../i18n/catalog.js';
 import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
@@ -56,10 +62,8 @@ export const settingsCommand: Command = {
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
   },
   async execute(interaction) {
-    await interaction.reply({
-      ...homePanel(interaction.guildId),
-      flags: MessageFlags.Ephemeral,
-    });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await interaction.editReply(homePanel(interaction.guildId));
   },
 };
 
@@ -86,6 +90,14 @@ function actionMenu(guildId: string, customId: string, options: Array<{ label: s
     .setCustomId(customId)
     .setPlaceholder(text(guildId, 'settings.action.prompt'))
     .addOptions(options);
+}
+
+async function updatePanel(
+  interaction: MessageComponentInteraction<'cached'>,
+  build: () => InteractionEditReplyOptions,
+): Promise<void> {
+  await interaction.deferUpdate();
+  await interaction.editReply(build());
 }
 
 function languagePanel(guildId: string, updated = false) {
@@ -376,7 +388,7 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
                 : section === 'moderation'
                   ? moderationSettingsPanel(guildId, interaction.guild)
               : translationPanel(guildId, settingsStore.getLocale(guildId));
-          await interaction.update(panel);
+          await updatePanel(interaction, () => panel);
           return;
         }
         if (interaction.customId === localeId) {
@@ -388,7 +400,7 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
         }
         if (interaction.customId.startsWith(translationLocalePrefix)) {
           const [categoryValue, pageValue] = interaction.customId.slice(translationLocalePrefix.length).split(':');
-          await interaction.update(translationPanel(
+          await updatePanel(interaction, () => translationPanel(
             guildId,
             interaction.values[0] as Locale,
             parseCategory(categoryValue),
@@ -398,14 +410,14 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
         }
         if (interaction.customId.startsWith(translationCategoryPrefix)) {
           const targetLocale = interaction.customId.slice(translationCategoryPrefix.length) as Locale;
-          await interaction.update(translationPanel(guildId, targetLocale, parseCategory(interaction.values[0]), 0));
+          await updatePanel(interaction, () => translationPanel(guildId, targetLocale, parseCategory(interaction.values[0]), 0));
           return;
         }
         if (interaction.customId.startsWith(translationMessagePrefix)) {
           const [localeValue, categoryValue, pageValue] = interaction.customId.slice(translationMessagePrefix.length).split(':');
           const category = parseCategory(categoryValue);
           if (!category) return;
-          await interaction.update(translationEntryPanel(
+          await updatePanel(interaction, () => translationEntryPanel(
             guildId,
             localeValue as Locale,
             category,
@@ -415,7 +427,7 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
           return;
         }
         if (interaction.customId === languageActionId) {
-          await interaction.update(interaction.values[0] === 'theme' ? themePanel(guildId) : homePanel(guildId));
+          await updatePanel(interaction, () => interaction.values[0] === 'theme' ? themePanel(guildId) : homePanel(guildId));
           return;
         }
         if (interaction.customId === themeActionId) {
@@ -426,9 +438,9 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
             settingsStore.setValue(guildId, 'theme.accent-color', null);
             settingsStore.setValue(guildId, 'theme.footer-text', null);
             settingsStore.setValue(guildId, 'theme.footer-icon-url', null);
-            await interaction.update(themePanel(guildId, true));
+            await updatePanel(interaction, () => themePanel(guildId, true));
           } else {
-            await interaction.update(homePanel(guildId));
+            await updatePanel(interaction, () => homePanel(guildId));
           }
           return;
         }
@@ -443,42 +455,42 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
           } else if (action === 'fields') {
             await interaction.showModal(embedFieldsModal(guildId, settingsStore.getLocale(guildId), 'welcome.message'));
           } else if (action === 'preview') {
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
             const preview = welcomePreview(guildId, interaction.guild, interaction.user.id, interaction.user.username);
-            await interaction.reply({
+            await interaction.editReply({
               ...(preview.content?.trim() || preview.embeds?.length
                 ? preview
                 : { content: text(guildId, 'settings.preview-empty') }),
-              flags: MessageFlags.Ephemeral,
             });
           } else if (action === 'toggle') {
             const options = settingsStore.getMessageOptions(guildId, 'welcome');
             settingsStore.setMessageOptions(guildId, 'welcome', { ...options, enabled: !options.enabled });
-            await interaction.update(welcomePanel(guildId, interaction.guild));
+            await updatePanel(interaction, () => welcomePanel(guildId, interaction.guild));
           } else {
-            await interaction.update(homePanel(guildId));
+            await updatePanel(interaction, () => homePanel(guildId));
           }
           return;
         }
         if (interaction.customId === ticketActionId) {
           if (interaction.values[0] === 'clear') {
             settingsStore.setValue(guildId, 'tickets.support-role-id', null);
-            await interaction.update(ticketSettingsPanel(guildId, interaction.guild));
+            await updatePanel(interaction, () => ticketSettingsPanel(guildId, interaction.guild));
           } else {
-            await interaction.update(homePanel(guildId));
+            await updatePanel(interaction, () => homePanel(guildId));
           }
           return;
         }
         if (interaction.customId === moderationActionId) {
           if (interaction.values[0] === 'clear') {
             settingsStore.setValue(guildId, 'moderation.log-channel-id', null);
-            await interaction.update(moderationSettingsPanel(guildId, interaction.guild));
+            await updatePanel(interaction, () => moderationSettingsPanel(guildId, interaction.guild));
           } else {
-            await interaction.update(homePanel(guildId));
+            await updatePanel(interaction, () => homePanel(guildId));
           }
           return;
         }
         if (interaction.customId === 'settings:translations:back') {
-          await interaction.update(homePanel(guildId));
+          await updatePanel(interaction, () => homePanel(guildId));
           return;
         }
         if (interaction.customId.startsWith(translationNavigationPrefix)) {
@@ -487,9 +499,9 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
           const page = Number(pageValue);
           const action = interaction.values[0];
           if (action === 'back') {
-            await interaction.update(homePanel(guildId));
+            await updatePanel(interaction, () => homePanel(guildId));
           } else if (category) {
-            await interaction.update(translationPanel(
+            await updatePanel(interaction, () => translationPanel(
               guildId,
               localeValue as Locale,
               category,
@@ -509,7 +521,7 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
           const page = Number(pageValue);
           const action = interaction.values[0];
           if (action === 'back') {
-            await interaction.update(translationPanel(guildId, targetLocale, category, page));
+            await updatePanel(interaction, () => translationPanel(guildId, targetLocale, category, page));
           } else if (action === 'edit') {
             const limit = translationTextLimit(key);
             const currentText = text(guildId, key, {}, targetLocale);
@@ -546,6 +558,7 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
             await interaction.deferUpdate();
             await interaction.editReply(translationEntryPanel(guildId, targetLocale, category, page, key));
           } else {
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
             const preview = renderMessage(guildId, key, {
               user: 'SampleUser',
               mention: `<@${interaction.user.id}>`,
@@ -562,11 +575,10 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
               target: 'SampleUser',
               action: 'Sample action',
             }, targetLocale);
-            await interaction.reply({
+            await interaction.editReply({
               ...(preview.content?.trim() || preview.embeds?.length
                 ? preview
                 : { content: text(guildId, 'settings.preview-empty') }),
-              flags: MessageFlags.Ephemeral,
             });
           }
           return;
@@ -577,19 +589,19 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
         if (interaction.customId === welcomeChannelId) {
           const options = settingsStore.getMessageOptions(guildId, 'welcome');
           settingsStore.setMessageOptions(guildId, 'welcome', { ...options, channelId: interaction.values[0] });
-          await interaction.update(welcomePanel(guildId, interaction.guild));
+          await updatePanel(interaction, () => welcomePanel(guildId, interaction.guild));
           return;
         }
         if (interaction.customId === moderationChannelId) {
           settingsStore.setValue(guildId, 'moderation.log-channel-id', interaction.values[0]);
-          await interaction.update(moderationSettingsPanel(guildId, interaction.guild));
+          await updatePanel(interaction, () => moderationSettingsPanel(guildId, interaction.guild));
           return;
         }
       }
 
       if (interaction.isRoleSelectMenu() && interaction.customId === ticketRoleId) {
         settingsStore.setValue(guildId, 'tickets.support-role-id', interaction.values[0]);
-        await interaction.update(ticketSettingsPanel(guildId, interaction.guild));
+        await updatePanel(interaction, () => ticketSettingsPanel(guildId, interaction.guild));
         return;
       }
 
@@ -748,6 +760,10 @@ export function registerSettings(client: Client, refreshCommands: (guildId: stri
         await interaction.editReply(text(guildId, 'settings.saved'));
       }
     } catch (error) {
+      if (error instanceof DiscordAPIError && error.code === 10062) {
+        console.error(`Settings interaction ${interaction.customId} expired after ${Date.now() - interaction.createdTimestamp} ms`);
+        return;
+      }
       console.error(error);
       const reply = { content: text(guildId, 'common.command-error'), flags: MessageFlags.Ephemeral } as const;
       await (interaction.replied || interaction.deferred
