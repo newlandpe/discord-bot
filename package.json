@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "db:generate": "drizzle-kit generate",
     "start": "node --env-file=.env dist/index.js",
     "test": "tsc && node --test \"dist/**/*.test.js\""
   },

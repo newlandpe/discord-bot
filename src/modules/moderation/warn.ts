@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import { InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../../core/command.js';
 import { localizedDescription, renderMessage, text } from '../../i18n/render.js';
@@ -6,8 +5,7 @@ import { canModerate } from './guard.js';
 import { logAction } from './log.js';
 import { WarningStore } from './warnings.js';
 
-mkdirSync('data', { recursive: true });
-const store = new WarningStore('data/bot.sqlite');
+const store = new WarningStore();
 
 export const warn: Command = {
   dataFor(guildId: string) {

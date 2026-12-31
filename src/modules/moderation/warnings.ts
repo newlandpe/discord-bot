@@ -1,4 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
+import { and, desc, eq } from 'drizzle-orm';
+import type { BotDatabase } from '../../database/client.js';
+import { openDatabase } from '../../database/client.js';
+import { guildWarnings } from '../../database/schema.js';
 
 export interface Warning {
   id: number;
@@ -8,35 +11,39 @@ export interface Warning {
 }
 
 export class WarningStore {
-  private readonly db: DatabaseSync;
+  private readonly db: BotDatabase;
 
-  constructor(path: string) {
-    this.db = new DatabaseSync(path);
-    this.db.exec(`CREATE TABLE IF NOT EXISTS guild_warnings (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      guild_id TEXT NOT NULL,
-      user_id TEXT NOT NULL,
-      moderator_id TEXT NOT NULL,
-      reason TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    )`);
-    this.db.exec('CREATE INDEX IF NOT EXISTS guild_warnings_guild_user_id ON guild_warnings (guild_id, user_id, id)');
+  constructor(database: BotDatabase | string = openDatabase()) {
+    this.db = typeof database === 'string' ? openDatabase(database) : database;
   }
 
   add(guildId: string, userId: string, moderatorId: string, reason: string): void {
     this.db
-      .prepare('INSERT INTO guild_warnings (guild_id, user_id, moderator_id, reason, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(guildId, userId, moderatorId, reason, Date.now());
+      .insert(guildWarnings)
+      .values({ guildId, userId, moderatorId, reason, createdAt: Date.now() })
+      .run();
   }
 
   list(guildId: string, userId: string, limit = 10): Warning[] {
     return this.db
-      .prepare(`SELECT id, moderator_id AS moderatorId, reason, created_at AS createdAt
-        FROM guild_warnings WHERE guild_id = ? AND user_id = ? ORDER BY id DESC LIMIT ?`)
-      .all(guildId, userId, limit) as unknown as Warning[];
+      .select({
+        id: guildWarnings.id,
+        moderatorId: guildWarnings.moderatorId,
+        reason: guildWarnings.reason,
+        createdAt: guildWarnings.createdAt,
+      })
+      .from(guildWarnings)
+      .where(and(eq(guildWarnings.guildId, guildId), eq(guildWarnings.userId, userId)))
+      .orderBy(desc(guildWarnings.id))
+      .limit(limit)
+      .all();
   }
 
   remove(guildId: string, id: number): boolean {
-    return this.db.prepare('DELETE FROM guild_warnings WHERE guild_id = ? AND id = ?').run(guildId, id).changes > 0;
+    return this.db
+      .delete(guildWarnings)
+      .where(and(eq(guildWarnings.guildId, guildId), eq(guildWarnings.id, id)))
+      .returning({ id: guildWarnings.id })
+      .all().length > 0;
   }
 }

@@ -1,6 +1,7 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { and, eq } from 'drizzle-orm';
+import type { BotDatabase } from '../database/client.js';
+import { openDatabase } from '../database/client.js';
+import { guildSettings, guildValues, messageOptions, messageTranslations } from '../database/schema.js';
 
 export type Locale = 'en' | 'uk';
 
@@ -33,116 +34,102 @@ export interface MessageOptions {
 }
 
 export class SettingsStore {
-  private readonly db: DatabaseSync;
-
-  constructor(path = 'data/bot.sqlite') {
-    mkdirSync(dirname(path), { recursive: true });
-    this.db = new DatabaseSync(path);
-    this.db.exec(`
-      CREATE TABLE IF NOT EXISTS guild_settings (
-        guild_id TEXT PRIMARY KEY,
-        locale TEXT NOT NULL DEFAULT 'uk'
-      );
-      CREATE TABLE IF NOT EXISTS message_options (
-        guild_id TEXT NOT NULL,
-        message_key TEXT NOT NULL,
-        enabled INTEGER NOT NULL DEFAULT 1,
-        channel_id TEXT,
-        PRIMARY KEY (guild_id, message_key)
-      );
-      CREATE TABLE IF NOT EXISTS message_translations (
-        guild_id TEXT NOT NULL,
-        message_key TEXT NOT NULL,
-        locale TEXT NOT NULL,
-        content TEXT,
-        embed_json TEXT,
-        PRIMARY KEY (guild_id, message_key, locale)
-      );
-      CREATE TABLE IF NOT EXISTS guild_values (
-        guild_id TEXT NOT NULL,
-        setting_key TEXT NOT NULL,
-        value TEXT,
-        PRIMARY KEY (guild_id, setting_key)
-      );
-    `);
+  constructor(private readonly db: BotDatabase = openDatabase()) {
   }
 
   getLocale(guildId: string): Locale {
-    const row = this.db.prepare('SELECT locale FROM guild_settings WHERE guild_id = ?').get(guildId) as
-      | { locale: string }
-      | undefined;
+    const row = this.db
+      .select({ locale: guildSettings.locale })
+      .from(guildSettings)
+      .where(eq(guildSettings.guildId, guildId))
+      .get();
     return row?.locale === 'en' ? 'en' : 'uk';
   }
 
   setLocale(guildId: string, locale: Locale): void {
     this.db
-      .prepare(`INSERT INTO guild_settings (guild_id, locale) VALUES (?, ?)
-        ON CONFLICT(guild_id) DO UPDATE SET locale = excluded.locale`)
-      .run(guildId, locale);
+      .insert(guildSettings)
+      .values({ guildId, locale })
+      .onConflictDoUpdate({ target: guildSettings.guildId, set: { locale } })
+      .run();
   }
 
   getValue(guildId: string, key: string): string | null | undefined {
     const row = this.db
-      .prepare('SELECT value FROM guild_values WHERE guild_id = ? AND setting_key = ?')
-      .get(guildId, key) as { value: string | null } | undefined;
+      .select({ value: guildValues.value })
+      .from(guildValues)
+      .where(and(eq(guildValues.guildId, guildId), eq(guildValues.settingKey, key)))
+      .get();
     return row?.value;
   }
 
   setValue(guildId: string, key: string, value: string | null): void {
     this.db
-      .prepare(`INSERT INTO guild_values (guild_id, setting_key, value) VALUES (?, ?, ?)
-        ON CONFLICT(guild_id, setting_key) DO UPDATE SET value = excluded.value`)
-      .run(guildId, key, value);
+      .insert(guildValues)
+      .values({ guildId, settingKey: key, value })
+      .onConflictDoUpdate({ target: [guildValues.guildId, guildValues.settingKey], set: { value } })
+      .run();
   }
 
   getMessageOptions(guildId: string, key: string): MessageOptions {
     const row = this.db
-      .prepare('SELECT enabled, channel_id FROM message_options WHERE guild_id = ? AND message_key = ?')
-      .get(guildId, key) as { enabled: number; channel_id: string | null } | undefined;
-    return { enabled: row?.enabled !== 0, channelId: row?.channel_id ?? null };
+      .select({ enabled: messageOptions.enabled, channelId: messageOptions.channelId })
+      .from(messageOptions)
+      .where(and(eq(messageOptions.guildId, guildId), eq(messageOptions.messageKey, key)))
+      .get();
+    return { enabled: row?.enabled ?? true, channelId: row?.channelId ?? null };
   }
 
   setMessageOptions(guildId: string, key: string, options: MessageOptions): void {
     this.db
-      .prepare(`INSERT INTO message_options (guild_id, message_key, enabled, channel_id) VALUES (?, ?, ?, ?)
-        ON CONFLICT(guild_id, message_key) DO UPDATE SET
-          enabled = excluded.enabled,
-          channel_id = excluded.channel_id`)
-      .run(guildId, key, options.enabled ? 1 : 0, options.channelId);
+      .insert(messageOptions)
+      .values({ guildId, messageKey: key, enabled: options.enabled, channelId: options.channelId })
+      .onConflictDoUpdate({
+        target: [messageOptions.guildId, messageOptions.messageKey],
+        set: { enabled: options.enabled, channelId: options.channelId },
+      })
+      .run();
   }
 
   getTranslation(guildId: string, key: string, locale: Locale): MessageTranslation | null {
     const row = this.db
-      .prepare(`SELECT content, embed_json FROM message_translations
-        WHERE guild_id = ? AND message_key = ? AND locale = ?`)
-      .get(guildId, key, locale) as { content: string | null; embed_json: string | null } | undefined;
+      .select({ content: messageTranslations.content, embedJson: messageTranslations.embedJson })
+      .from(messageTranslations)
+      .where(and(
+        eq(messageTranslations.guildId, guildId),
+        eq(messageTranslations.messageKey, key),
+        eq(messageTranslations.locale, locale),
+      ))
+      .get();
     if (!row) return null;
 
     let embed: EmbedTemplate | null = null;
-    if (row.embed_json) {
+    if (row.embedJson) {
       try {
-        embed = JSON.parse(row.embed_json) as EmbedTemplate;
+        embed = JSON.parse(row.embedJson) as EmbedTemplate;
       } catch {
         embed = null;
       }
     }
-    return { content: row.content, embed, embedConfigured: row.embed_json !== null };
+    return { content: row.content, embed, embedConfigured: row.embedJson !== null };
   }
 
   setTranslation(guildId: string, key: string, locale: Locale, translation: MessageTranslationInput): void {
+    const embedJson = translation.embed === undefined ? null : JSON.stringify(translation.embed) ?? null;
     this.db
-      .prepare(`INSERT INTO message_translations (guild_id, message_key, locale, content, embed_json)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(guild_id, message_key, locale) DO UPDATE SET
-          content = excluded.content,
-          embed_json = excluded.embed_json`)
-      .run(
+      .insert(messageTranslations)
+      .values({
         guildId,
-        key,
+        messageKey: key,
         locale,
-        translation.content,
-        translation.embed === undefined ? null : JSON.stringify(translation.embed),
-      );
+        content: translation.content,
+        embedJson,
+      })
+      .onConflictDoUpdate({
+        target: [messageTranslations.guildId, messageTranslations.messageKey, messageTranslations.locale],
+        set: { content: translation.content, embedJson },
+      })
+      .run();
   }
 }
 
